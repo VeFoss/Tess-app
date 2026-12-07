@@ -296,7 +296,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Address (slug) of the e-mail function in Supabase. Shown as "send-report" in the dashboard.
   const SEND_FN = "hyper-function";
   // Bump on every release so devices running a cached copy notice and reload.
-  const APP_VERSION = "2026-11-12.7";
+  const APP_VERSION = "2026-12-07.1";
 
   // ---------- helpers ----------
   const $ = (s, el) => (el || document).querySelector(s);
@@ -571,7 +571,7 @@ details summary { cursor: pointer; padding: 4px 0; }
 
   // ---------- state ----------
   const S = { jobs: {}, surveys: {}, sid: null, bfilter: "aktive", orders: [], ordersUpdated: 0, settings: { type: "settings", email: "", tech: "" }, view: "list", home: "jobs", jobId: null, tab: "info", filter: "aktive", tfilter: "alle", ofilter: "alle", ufilter: "alle", q: "", edit: null, mode: "loading", saveState: "", armed: null,
-    profiles: [], isAdmin: false, ownerOf: {}, moveFrom: {}, base: {} };
+    profiles: [], isAdmin: false, ownerOf: {}, moveFrom: {}, base: {}, members: {} };
   let col = null, downloads = null;
   const dirty = new Set(), timers = {}, inflight = {}, again = {};
 
@@ -594,6 +594,7 @@ details summary { cursor: pointer; padding: 4px 0; }
       lsSet(prefix + "moves", JSON.stringify({ ownerOf: S.ownerOf, moveFrom: S.moveFrom }));
       lsSet(prefix + "profiles", JSON.stringify(S.profiles));
       lsSet(prefix + "base", JSON.stringify(S.base));
+      lsSet(prefix + "members", JSON.stringify(S.members));
     }
   }
   function loadLocal() {
@@ -615,6 +616,8 @@ details summary { cursor: pointer; padding: 4px 0; }
     try { const p = JSON.parse(lsGet(prefix + "profiles") || "[]"); if (Array.isArray(p)) S.profiles = p; } catch (e) {}
     S.base = {};
     try { const b = JSON.parse(lsGet(prefix + "base") || "{}"); if (b && typeof b === "object") S.base = b; } catch (e) {}
+    S.members = {};
+    try { const m = JSON.parse(lsGet(prefix + "members") || "{}"); if (m && typeof m === "object") S.members = m; } catch (e) {}
     for (const j of Object.values(S.jobs)) ensureRids(j);
     for (const j of Object.values(S.surveys)) ensureRids(j);
     for (const j of Object.values(S.base)) ensureRids(j);
@@ -821,6 +824,20 @@ details summary { cursor: pointer; padding: 4px 0; }
     render();
     if (imported) toast(imported + (imported === 1 ? " jobb" : " jobber") + " hentet fra den gamle appen");
     syncNow();
+    listenLive();
+  }
+  // Live updates: when a job I can see (mine, shared with me, or everyone's for the administrator) or the list of who
+  // is on a job changes, pull again. RLS on the server decides which changes reach me. The 30 s poll stays as backup.
+  let live = null, liveT = null;
+  function listenLive() {
+    if (!sb || live) return;
+    const kick = () => { clearTimeout(liveT); liveT = setTimeout(syncNow, 800); };
+    try {
+      live = sb.channel("tess-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "docs" }, kick)
+        .on("postgres_changes", { event: "*", schema: "public", table: "job_members" }, kick)
+        .subscribe();
+    } catch (e) { live = null; }
   }
   function schedulePush() { clearTimeout(pushT); setSave("saving"); pushT = setTimeout(syncNow, 1200); }
   // People list (for assigning jobs) and my own entry in it. Fails quietly if the profiles table is not set up yet.
@@ -846,9 +863,10 @@ details summary { cursor: pointer; padding: 4px 0; }
     syncing = true;
     setSave("sync");
     try {
+      const sharesChanged = await syncShares();
       const pulled = await sb.from("docs").select("user_id,id,data,updated,deleted").range(0, 9999);
       if (pulled.error) throw pulled.error;
-      let changed = mergeRemote(pulled.data || []);
+      let changed = mergeRemote(pulled.data || []) || sharesChanged;
       if (moveJobOrders()) changed = true;
       const ids = [...pending];
       if (ids.length) {
@@ -928,7 +946,18 @@ details summary { cursor: pointer; padding: 4px 0; }
       if (!S.base[r.id] || up >= (S.base[r.id].updated || 0)) S.base[r.id] = ensureRids(clone(r.data));
     }
     // Anything here that the server has never seen gets uploaded.
-    for (const id of Object.keys(S.jobs).concat(Object.keys(S.surveys))) if (!seen.has(id)) pending.add(id);
+    // Except a job someone else owns that I no longer see: it was shared with me and I have been taken off it.
+    // Pushing it would be refused (and hold up everything else), so the local copy goes.
+    for (const id of Object.keys(S.jobs).concat(Object.keys(S.surveys))) {
+      if (seen.has(id)) continue;
+      const j = storeOf(id)[id];
+      if (j && ownerOf(j) !== myId() && (!pending.has(id) || (!S.isAdmin && !membersOf(j).includes(myId())))) {
+        delete storeOf(id)[id]; delete S.base[id]; pending.delete(id);
+        if (S.jobId === id) { S.view = "list"; S.jobId = null; }
+        changed = true; continue;
+      }
+      pending.add(id);
+    }
     if (!seen.has("orders") && S.orders.length) pending.add("orders");
     if (!seen.has("settings") && (S.settings.email || S.settings.tech)) pending.add("settings");
     return changed;
@@ -978,8 +1007,9 @@ details summary { cursor: pointer; padding: 4px 0; }
   }
   async function logout() {
     if (pending.size && sb && navigator.onLine) await syncNow();
+    if (sb && live) { try { sb.removeChannel(live); } catch (e) {} live = null; }
     if (sb) { try { await sb.auth.signOut(); } catch (e) {} }
-    sbUser = null; prefix = "jobbkort."; S.jobs = {}; S.surveys = {}; S.sid = null; S.orders = []; S.profiles = []; S.isAdmin = false; pending.clear();
+    sbUser = null; prefix = "jobbkort."; S.jobs = {}; S.surveys = {}; S.sid = null; S.orders = []; S.profiles = []; S.isAdmin = false; S.members = {}; pending.clear();
     lsSet("jobbkort.lastUser", "");
     S.view = "login"; render();
   }
@@ -1833,8 +1863,8 @@ details summary { cursor: pointer; padding: 4px 0; }
 
   // The front page shows my jobs (created by me or assigned to me). The administrator finds colleagues' jobs under
   // Innstillinger -> Kollegaers jobber (view "team").
-  const myJobs = () => Object.values(S.jobs).filter((j) => j && j.type === "job" && ownerOf(j) === myId());
-  const teamJobs = () => Object.values(S.jobs).filter((j) => j && j.type === "job" && ownerOf(j) !== myId());
+  const myJobs = () => Object.values(S.jobs).filter((j) => j && j.type === "job" && (ownerOf(j) === myId() || sharedWithMe(j)));
+  const teamJobs = () => Object.values(S.jobs).filter((j) => j && j.type === "job" && ownerOf(j) !== myId() && !sharedWithMe(j));
   function filterJobs(all, team) {
     const q = S.q.trim().toLowerCase();
     return all
@@ -1887,10 +1917,13 @@ details summary { cursor: pointer; padding: 4px 0; }
   }
   // Who the job belongs to (for the administrator) or who assigned it (for the technician).
   function who(j) {
-    const owner = ownerOf(j);
-    if (S.isAdmin && owner !== myId()) return `<span class="tb person">${esc(personName(owner))}</span>`;
-    if (!S.isAdmin && j.assignedBy && j.assignedBy !== myId()) return `<span class="tb person">Fra ${esc(personName(j.assignedBy))}</span>`;
-    return "";
+    const owner = ownerOf(j), n = membersOf(j).length;
+    if (sharedWithMe(j)) return `<span class="tb person">Delt av ${esc(personName(owner))}</span>`;
+    let s = "";
+    if (S.isAdmin && owner !== myId()) s = `<span class="tb person">${esc(personName(owner))}</span>`;
+    else if (!S.isAdmin && j.assignedBy && j.assignedBy !== myId()) s = `<span class="tb person">Fra ${esc(personName(j.assignedBy))}</span>`;
+    if (n) s += `<span class="tb person">Delt med ${n}</span>`;
+    return s;
   }
   // Initials of the customer for the round badge on the card, e.g. "Bergen Mek. Verksted" -> "BM".
   const initials = (name) => { const w = String(name || "").replace(/\b(AS|ASA|ANS|DA|AB)\b/gi, "").split(/[\s.\-]+/).filter((x) => /\p{L}/u.test(x)); return ((w[0] || "?")[0] + (w[1] ? w[1][0] : (w[0] || "").slice(1, 2))).toUpperCase(); };
@@ -1916,6 +1949,66 @@ details summary { cursor: pointer; padding: 4px 0; }
     return p ? p.name || p.email || "Ukjent" : "Ukjent bruker";
   }
   const people = () => S.profiles.slice().sort((a, b) => (a.user_id === myId() ? -1 : b.user_id === myId() ? 1 : String(a.name || a.email).localeCompare(String(b.name || b.email))));
+  // ---------- samarbeid (flere på samme jobb) ----------
+  // Who is on a job besides the owner lives in the job_members table. Members see the job in their own list, can
+  // add and change everything in it, and their changes are merged row by row like any other edit. Only the owner
+  // (or the administrator) can add or remove people, and only the owner can delete the job.
+  const membersOf = (j) => (j && S.members[j.id]) || [];
+  const sharedWithMe = (j) => !!j && !!sbUser && ownerOf(j) !== myId() && membersOf(j).includes(myId());
+  const canManageShare = (j) => !!j && (ownerOf(j) === myId() || S.isAdmin);
+  async function syncShares() {
+    try {
+      const { data, error } = await sb.from("job_members").select("job_id,member_id");
+      if (error || !Array.isArray(data)) return false;
+      const m = {};
+      for (const r of data) (m[r.job_id] = m[r.job_id] || []).push(r.member_id);
+      for (const k of Object.keys(m)) m[k].sort();
+      const changed = !same(m, S.members);
+      S.members = m;
+      return changed;
+    } catch (e) { return false; }
+  }
+  async function shareJob(j, to) {
+    if (!sb || !navigator.onLine) { toast("Du må være på nett for å dele en jobb"); return; }
+    if (pending.has(j.id) || dirty.has(j.id)) await syncNow();
+    const { error } = await sb.from("job_members").insert({ owner_id: ownerOf(j), job_id: j.id, member_id: to });
+    if (error && !/duplicate/i.test(error.message || "")) { toast(/foreign key/i.test(error.message || "") ? "Jobben er ikke synket ennå. Prøv igjen om litt." : "Kunne ikke dele jobben"); return; }
+    const m = S.members[j.id] = S.members[j.id] || [];
+    if (!m.includes(to)) { m.push(to); m.sort(); }
+    saveLocal(); S.keepScroll = true; render();
+    toast(personName(to) + " er lagt til på jobben");
+  }
+  async function unshareJob(j, who) {
+    if (!sb || !navigator.onLine) { toast("Du må være på nett for dette"); return; }
+    const { error } = await sb.from("job_members").delete().match({ owner_id: ownerOf(j), job_id: j.id, member_id: who });
+    if (error) { toast("Kunne ikke fjerne " + (who === myId() ? "deg fra jobben" : personName(who))); return; }
+    S.members[j.id] = membersOf(j).filter((x) => x !== who);
+    if (!S.members[j.id].length) delete S.members[j.id];
+    if (who === myId()) {
+      // Left the job: drop my copy without telling the server to delete anything.
+      delete S.jobs[j.id]; delete S.base[j.id]; pending.delete(j.id); dirty.delete(j.id);
+      saveLocal(); S.view = "list"; S.jobId = null; render(); toast("Du er ikke lenger med på jobben");
+      return;
+    }
+    saveLocal(); S.keepScroll = true; render();
+    toast(personName(who) + " er fjernet fra jobben");
+  }
+  function sharePanel(j) {
+    if (!sb || !sbUser || j.type !== "job") return "";
+    const owner = ownerOf(j), mem = membersOf(j), mine = sharedWithMe(j), manage = canManageShare(j);
+    const label = (id) => (id === myId() ? personName(id) + " (meg)" : personName(id));
+    const chosen = mem.length ? `<div class="row">${[owner].concat(mem).map((id) => `<span class="tb person">${esc(label(id))}${id === owner ? " · eier" : ""}</span>${manage && id !== owner ? `<button class="btn sm ghost" data-a="unshare" data-v="${esc(id)}" aria-label="Fjern ${esc(personName(id))} fra jobben">×</button>` : ""}`).join("")}</div>` : "";
+    const targets = people().map((p) => p.user_id).filter((id) => id !== owner && !mem.includes(id));
+    const picker = S.shareOpen
+      ? (targets.length
+        ? `<span class="label">Hvem skal være med på jobben?</span><div class="row">${targets.map((id) => `<button class="btn" data-a="shareto" data-v="${esc(id)}">${esc(label(id))}</button>`).join("")}</div><div><button class="btn ghost sm" data-a="sharecancel">Ferdig</button></div>`
+        : `<p class="hint">Ingen flere å legge til. Kollegaer dukker opp her når de har logget inn i appen én gang.</p><div><button class="btn ghost sm" data-a="sharecancel">Lukk</button></div>`)
+      : `<div><button class="btn" data-a="shareopen">+ Legg til kollega</button></div>`;
+    return `<section class="panel"><h2>Samarbeid</h2>
+      ${mine ? `<p class="hint">${esc(personName(owner))} har delt jobben med deg. Det du fører, ser alle på jobben.</p>` : mem.length ? "" : `<p class="hint">Er dere flere på jobben? Legg til kollegaer, så kan alle føre slanger, varer, timer og bestillinger på samme jobb.</p>`}
+      ${chosen}${manage ? picker : ""}
+      ${mine ? `<div><button class="btn danger ${S.armed === "leave" ? "armed" : ""}" data-a="leavejob">${S.armed === "leave" ? "Trykk igjen for å forlate jobben" : "Forlat jobben"}</button></div>` : ""}</section>`;
+  }
   function assignJob(job, to) {
     const from = ownerOf(job);
     if (!to || to === from) return;
@@ -1954,7 +2047,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // (created by me or assigned to me): the administrator also holds colleagues' jobs but should not see their orders here.
   function allOrders(everyone) {
     const out = S.orders.map((o) => ({ o, jobId: "" }));
-    for (const j of Object.values(S.jobs)) if (j && j.type === "job" && (everyone || ownerOf(j) === myId())) for (const o of j.orders || []) out.push({ o, jobId: j.id });
+    for (const j of Object.values(S.jobs)) if (j && j.type === "job" && (everyone || ownerOf(j) === myId() || sharedWithMe(j))) for (const o of j.orders || []) out.push({ o, jobId: j.id });
     return out;
   }
   const findOrder = (id) => allOrders(true).find((x) => x.o.id === id);
@@ -2033,13 +2126,13 @@ details summary { cursor: pointer; padding: 4px 0; }
           ${!S.assignOpen && owner !== myId() ? `<div><button class="btn sm ghost" data-a="renotify">Send e-post om jobben på nytt</button></div>` : ""}
           ${!S.assignOpen ? `<p class="hint">Den som får jobben, ser den i jobblisten sin og får en e-post. Fyll inn kunde og oppdrag først, så kommer det med i e-posten.</p>` : ""}</section>`
       : j.assignedBy && j.assignedBy !== myId() ? `<section class="panel"><p class="hint">Tildelt deg av ${esc(personName(j.assignedBy))}.</p></section>` : "";
-    return `${assign}<section class="panel"><h2>Jobb og kunde</h2>
+    return `${assign}${sharePanel(j)}<section class="panel"><h2>Jobb og kunde</h2>
       <div class="fld"><span class="label">Type</span>${chips("jtype", jt, Object.entries(JTYPES))}</div>
       <div class="form">${F.map((f) => fieldHtml(f, j[f.k], "i-")).join("")}</div></section>
       <section class="panel"><span class="label">Status</span>${chips("status", st, Object.entries(STATUS))}
       ${j.sentAt ? `<p class="hint">Sist sendt ${esc(new Date(j.sentAt).toLocaleString("nb-NO"))}${j.sentTo ? " til " + esc(j.sentTo) : ""}.</p>` : ""}</section>
-      <section class="panel"><span class="label">Slett jobb</span><p class="hint">Sletter jobben og alt som er registrert på den. Kan ikke angres.</p>
-      <div><button class="btn danger ${S.armed === "del" ? "armed" : ""}" data-a="deljob">${S.armed === "del" ? "Trykk igjen for å slette" : "Slett jobben"}</button></div></section>`;
+      ${sharedWithMe(j) ? "" : `<section class="panel"><span class="label">Slett jobb</span><p class="hint">Sletter jobben og alt som er registrert på den${membersOf(j).length ? ", også for de du har delt den med" : ""}. Kan ikke angres.</p>
+      <div><button class="btn danger ${S.armed === "del" ? "armed" : ""}" data-a="deljob">${S.armed === "del" ? "Trykk igjen for å slette" : "Slett jobben"}</button></div></section>`}`;
   }
 
   // ---------- photos ----------
@@ -2393,7 +2486,7 @@ details summary { cursor: pointer; padding: 4px 0; }
     const b = e.target.closest("[data-a]");
     if (!b) return;
     const a = b.dataset.a, j = curDoc();
-    if (a !== "deljob" && a !== "delsurvey" && a !== "delrow" && a !== "odel" && a !== "delphoto" && S.armed) { S.armed = null; }
+    if (a !== "deljob" && a !== "leavejob" && a !== "delsurvey" && a !== "delrow" && a !== "odel" && a !== "delphoto" && S.armed) { S.armed = null; }
     switch (a) {
       case "update": applyUpdate(); break;
       case "signup": authAction("signup"); break;
@@ -2423,7 +2516,7 @@ details summary { cursor: pointer; padding: 4px 0; }
         delete S.surveys[j.id]; dirty.add(j.id); flush(j.id);
         S.view = "list"; S.sid = null; render(); toast("Befaringen er slettet"); break;
       case "example": newJob(true); break;
-      case "open": if (!S.jobs[b.dataset.id]) break; S.backTo = S.view === "team" ? "team" : "list"; S.assignOpen = false; S.view = "job"; S.jobId = b.dataset.id; S.tab = b.dataset.tab || "info"; S.edit = null; render(); window.scrollTo(0, 0); break;
+      case "open": if (!S.jobs[b.dataset.id]) break; S.backTo = S.view === "team" ? "team" : "list"; S.assignOpen = false; S.shareOpen = false; S.view = "job"; S.jobId = b.dataset.id; S.tab = b.dataset.tab || "info"; S.edit = null; render(); window.scrollTo(0, 0); break;
       case "back": S.view = S.view === "job" && S.backTo === "team" ? "team" : "list"; S.backTo = ""; S.jobId = null; S.sid = null; S.edit = null; render(); window.scrollTo(0, 0); break;
       case "settings": S.view = "settings"; render(); break;
       case "home": S.view = "list"; S.jobId = null; S.sid = null; S.q = ""; S.home = b.dataset.v; render(); window.scrollTo(0, 0); break;
@@ -2435,11 +2528,20 @@ details summary { cursor: pointer; padding: 4px 0; }
       case "assigncancel": S.assignOpen = false; S.keepScroll = true; render(); break;
       case "assignto": S.assignOpen = false; assignJob(j, b.dataset.v); S.keepScroll = true; render(); break;
       case "renotify": notifyAssigned(j, ownerOf(j)); break;
+      case "shareopen": S.shareOpen = true; S.keepScroll = true; render(); break;
+      case "sharecancel": S.shareOpen = false; S.keepScroll = true; render(); break;
+      case "shareto": if (canManageShare(j)) await shareJob(j, b.dataset.v); break;
+      case "unshare": if (canManageShare(j)) await unshareJob(j, b.dataset.v); break;
+      case "leavejob":
+        if (!sharedWithMe(j)) break;
+        if (S.armed !== "leave") { S.armed = "leave"; S.keepScroll = true; render(); return; }
+        S.armed = null; await unshareJob(j, myId()); break;
       case "ofilter": S.ofilter = b.dataset.v; S.keepScroll = true; render(); break;
       case "tab": S.tab = b.dataset.v; S.edit = null; render(); window.scrollTo(0, 0); break;
       case "status": j.status = b.dataset.v; touch(j.id); S.keepScroll = true; render(); break;
       case "jtype": j.jtype = b.dataset.v; touch(j.id); S.keepScroll = true; render(); break;
       case "deljob":
+        if (sharedWithMe(j)) break;
         if (S.armed !== "del") { S.armed = "del"; S.keepScroll = true; render(); return; }
         S.armed = null; S.ownerOf[j.id] = ownerOf(j);
         if ((j.photos || []).length) { const paths = j.photos.filter((p) => p.up).map((p) => photoPath(j.id, p)); if (paths.length && sb) sb.storage.from("photos").remove(paths).catch(() => {}); j.photos.forEach((p) => idbDel(p.id)); }
