@@ -314,7 +314,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Address (slug) of the e-mail function in Supabase. Shown as "send-report" in the dashboard.
   const SEND_FN = "hyper-function";
   // Bump on every release so devices running a cached copy notice and reload.
-  const APP_VERSION = "2026-12-15.2";
+  const APP_VERSION = "2026-12-15.3";
 
   // ---------- helpers ----------
   const $ = (s, el) => (el || document).querySelector(s);
@@ -1685,7 +1685,8 @@ details summary { cursor: pointer; padding: 4px 0; }
   ];
   const RUN_PILL = { "Ikke målt": "venter", "Mal laget": "bestilt", "Målt": "mottatt" };
   const mySurveys = () => Object.values(S.surveys).filter((v) => v && v.type === "survey" && ownerOf(v) === myId());
-  const surveysShown = () => modOn("befaring") || mySurveys().length > 0;
+  // Follows the setting only: turning Befaring off hides it even when surveys are saved (they are kept and come back when it is turned on).
+  const surveysShown = () => modOn("befaring");
   // ---------- Pressmål: look up ferrules, crimp diameter and stripping for a hose ----------
   const PRESS_CAT = { MF: "MF (Manuli two piece)", ST: "ST (PH two piece)", SF: "Spiralfit", IL: "IL", ILI: "ILI", XL: "XL", "IL Plus": "IL Plus", ZO: "ZEC type O", ZTL: "ZEC type LT", ZM: "ZEC type M" };
   const pressNorm = (q) => String(q || "").toUpperCase().replace(/\s+/g, "").replace(/^(\d+)-(\d)$/, "$1-0$2");
