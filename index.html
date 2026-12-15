@@ -217,6 +217,8 @@ main { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 16
 .pdirb { min-height: 50px; border-radius: 10px; border: 1.5px solid var(--brand); background: var(--tint); color: var(--brand); font: 800 18px var(--f-body); cursor: pointer; }
 .pdirb.v { background: var(--brand); color: #fff; }
 .pdirb { font-size: 16px; padding: 0 2px; }
+.p3dbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 6px; }
+.p3dbar .d { font-size: 13px; color: var(--muted); }
 .pdrei0 { text-align: center; color: var(--muted); font-weight: 700; }
 .protc { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--sunk); border-radius: 10px; padding: 8px; }
 .protc .d { width: 100%; font-size: 13px; color: var(--muted); }
@@ -407,7 +409,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Address (slug) of the e-mail function in Supabase. Shown as "send-report" in the dashboard.
   const SEND_FN = "hyper-function";
   // Bump on every release so devices running a cached copy notice and reload.
-  const APP_VERSION = "2026-12-15.10";
+  const APP_VERSION = "2026-12-15.11";
 
   // ---------- helpers ----------
   const $ = (s, el) => (el || document).querySelector(s);
@@ -2142,7 +2144,8 @@ details summary { cursor: pointer; padding: 4px 0; }
       } else line.push(vtx);
       pos = vtx;
     }
-    const flat = rots.every((v) => Math.abs(v) < 0.01 || Math.abs(v - 180) < 0.01);
+    // In one plane the side view is clearest; the 3D button shows it as a sketch anyway.
+    const inPlane = rots.every((v) => Math.abs(v) < 0.01 || Math.abs(v - 180) < 0.01), flat = inPlane && !S.p3d;
     const proj = flat ? (q) => [q[0], -q[2]] : (q) => [(q[0] - q[1]) * 0.866, (q[0] + q[1]) * 0.5 - q[2]];
     const L2 = line.map(proj), V2 = V.map(proj), all = L2.concat(V2);
     const xs = all.map((v) => v[0]), ys = all.map((v) => v[1]);
@@ -2174,7 +2177,8 @@ details summary { cursor: pointer; padding: 4px 0; }
       ${flat ? "" : `<text x="8" y="16" font-size="11" fill="var(--muted)">3D-skisse</text>`}
       <path d="${path}" fill="none" stroke="var(--muted)" stroke-opacity=".35" stroke-width="${f(Math.max(3, r.D * s))}" stroke-linejoin="round" stroke-linecap="round"/>
       <path d="${path}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="10 3 2 3"/>
-      ${dims}${marks}${end(0, "A", false)}${r.open ? "" : end(V2.length - 1, "B", true)}</svg>`;
+      ${dims}${marks}${end(0, "A", false)}${r.open ? "" : end(V2.length - 1, "B", true)}</svg>
+      ${inPlane && n ? `<div class="p3dbar"><span class="d">${flat ? "Alle bøyene ligger i samme plan." : "Vist i 3D."}</span><button class="btn sm" data-a="p3d">${flat ? "Vis i 3D" : "Vis rett fra siden"}</button></div>` : ""}`;
   }
   // Update results and the field messages without redrawing the inputs (keeps focus and the keyboard up).
   function pipeRefresh() {
@@ -3043,6 +3047,7 @@ details summary { cursor: pointer; padding: 4px 0; }
       <p class="hint">Velg hva du vil se i appen. Jobb og Rapport er alltid med i jobbene. En fane du har slått av vises likevel i en jobb der noe allerede er registrert, for eksempel en jobb du har fått tildelt. Befaring ligger i menyen nederst og blir stående så lenge du har befaringer.</p>
       <div class="modlist">${MOD_TOGGLES.map(([k, l, d]) => `<label class="row" for="set-${modKey(k)}" style="gap:8px"><input type="checkbox" id="set-${modKey(k)}" name="${modKey(k)}"${modOn(k) ? " checked" : ""}> <span><b>${esc(l)}</b> <span class="d">· ${esc(d)}</span></span></label>`).join("")}</div></section>
       ${account}
+      <p class="hint" style="text-align:center">Tess Mobilservice · versjon ${esc(APP_VERSION)}</p>
       ${S.isAdmin ? `<section class="panel"><span class="label">Kollegaers jobber</span><p class="hint">${(() => { const t = teamJobs(), n = t.filter((j) => j.status !== "sendt").length; return t.length ? `${n} ${n === 1 ? "jobb pågår" : "jobber pågår"} hos kollegaene (${t.length} totalt).` : "Kollegaene har ingen jobber ennå."; })()}</p>
         <div><button class="btn" data-a="team">Vis kollegaers jobber</button></div></section>` : ""}
       <section class="panel"><span class="label">Varekatalog</span><p class="hint">${kat}</p></section>
@@ -3163,6 +3168,7 @@ details summary { cursor: pointer; padding: 4px 0; }
       case "settings": S.view = "settings"; render(); break;
       case "pq": { S.pq = b.dataset.v; const i = $("#pq"); if (i) i.value = S.pq; const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq); window.scrollTo(0, 0); break; }
       case "pnew": pipeNew(b.dataset.doc); break;
+      case "p3d": S.p3d = !S.p3d; S.keepScroll = true; render(); break;
       case "protopen": { const i = Number(b.dataset.i); S.prot = S.prot === i ? null : i; S.keepScroll = true; render(); break; }
       case "prot": {
         const p = pipeAt(S.ploc), bd = p && p.bends[Number(b.dataset.i)];
