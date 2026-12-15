@@ -199,6 +199,10 @@ main { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 16
 .prow.refs label { display: grid; gap: 4px; font: 600 13px var(--f-body); color: var(--muted); flex: 1 1 140px; }
 .punit { font-weight: 800; color: var(--muted); font-size: 18px; }
 .pdir button { min-height: 52px; min-width: 84px; }
+.pmk { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; background: var(--surface); border-radius: 10px; padding: 10px 12px; }
+.pmk .k { font: 700 12px var(--f-body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); width: 100%; }
+.pmk b { font: 800 30px var(--f-body); color: var(--brand); white-space: nowrap; }
+.pmk:not(.on) .d { font-size: 14px; }
 .pno { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; font: 800 14px var(--f-body); flex: none; }
 .fld.bad input, .fld.bad select { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 small.err { color: var(--warn); font-weight: 700; font-size: 13px; }
@@ -369,7 +373,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Address (slug) of the e-mail function in Supabase. Shown as "send-report" in the dashboard.
   const SEND_FN = "hyper-function";
   // Bump on every release so devices running a cached copy notice and reload.
-  const APP_VERSION = "2026-12-15.4";
+  const APP_VERSION = "2026-12-15.5";
 
   // ---------- helpers ----------
   const $ = (s, el) => (el || document).querySelector(s);
@@ -1786,8 +1790,9 @@ details summary { cursor: pointer; padding: 4px 0; }
       if (!(insB >= 0)) err("insB", "Ugyldig innstikk");
       const segs = p.segs || [], bends = p.bends || [];
       if (segs.length !== bends.length + 1) err("segs", "Det må være ett strekk mer enn antall bøyer");
-      const deg = bends.map((b, i) => { const v = toNum(b.ang); if (!(v > 0 && v < 180)) err("ang" + i, "Vinkel må være over 0 og under 180°"); return v; });
-      const raw = segs.map((s, i) => { const v = toNum(s.len); if (!(v > 0)) err("len" + i, "Skriv inn lengden"); return v; });
+      const blank = (v) => String(v == null ? "" : v).trim() === "";
+      const deg = bends.map((b, i) => { const v = toNum(b.ang); if (!(v > 0 && v < 180)) errors.push(blank(b.ang) ? { f: "ang" + i, msg: "Skriv inn vinkelen", empty: true } : { f: "ang" + i, msg: "Vinkel må være over 0 og under 180°" }); return v; });
+      const raw = segs.map((s, i) => { const v = toNum(s.len); if (!(v > 0)) errors.push(blank(s.len) ? { f: "len" + i, msg: "Skriv inn lengden", empty: true } : { f: "len" + i, msg: "Ugyldig lengde" }); return v; });
       if (errors.length) return { ok: false, errors, warns };
       const L = raw.map((v, i) => v + (i > 0 ? refAdj(segs[i].a, D, deg[i - 1]) : 0) + (i < bends.length ? refAdj(segs[i].b, D, deg[i]) : 0));
       L[0] += insA; L[L.length - 1] += insB;
@@ -1809,7 +1814,26 @@ details summary { cursor: pointer; padding: 4px 0; }
       const cut = L.reduce((a, b) => a + b, 0) - 2 * k.reduce((a, b) => a + b, 0);
       return { ok: true, errors, warns, D, R, insA, insB, deg, L, T, k, corr, straight, marks, cut };
     }
-    return { calc, toNum, refAdj };
+    // Bend marks so far, from end A: mark n only needs the lengths up to bend n and the angles up to bend n,
+    // so each mark is ready as soon as that bend is entered. Stops at the first bend that is missing or impossible.
+    function prefix(p) {
+      const D = toNum(p.D), R = toNum(p.R), insA = p.insA === "" || p.insA == null ? 0 : toNum(p.insA);
+      if (!(D > 0) || !(R > 0) || !(insA >= 0)) return [];
+      const segs = p.segs || [], bends = p.bends || [], cal = p.cal90 === "" || p.cal90 == null ? NaN : toNum(p.cal90);
+      const out = [];
+      let sumL = 0, sumK = 0, prevDeg = 0, prevT = 0;
+      for (let n = 0; n < bends.length && n < segs.length; n++) {
+        const d = toNum(bends[n].ang), len = toNum(segs[n].len);
+        if (!(d > 0 && d < 180) || !(len > 0)) break;
+        const L = len + (n > 0 ? refAdj(segs[n].a, D, prevDeg) : 0) + refAdj(segs[n].b, D, d) + (n === 0 ? insA : 0);
+        const T = R * Math.tan(rad(d) / 2), k = T - (R * rad(d)) / 2 + (isFinite(cal) ? (cal - 0.2146 * R) * (d / 90) : 0);
+        if (L - prevT - T < 0) break;   // the length is too short for the radius: calc() reports it at the field
+        out.push(sumL + L - 2 * sumK - k);
+        sumL += L; sumK += k; prevDeg = d; prevT = T;
+      }
+      return out;
+    }
+    return { calc, prefix, toNum, refAdj };
   })();
   /* RORBOYING-BEREGNING SLUTT */
   // ---------- Rørbøying: bending hydraulic pipes ----------
@@ -1841,16 +1865,19 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Calculation for a pipe, with the checks that belong to the machine (wall thickness, number of pipes) added.
   function pipeCalc(p) {
     const d = dieOf(p), c = calOf(p), m = machineOf(p);
-    const r = BEND.calc({ D: p.od, R: pipeR(p), segs: p.segs, bends: p.bends, insA: p.insA, insB: p.insB, cal90: c && c.f != null ? c.f : "", maxAng: d ? d.max : "", minStraight: d ? d.minStr : "" });
+    const inp = { D: p.od, R: pipeR(p), segs: p.segs, bends: p.bends, insA: p.insA, insB: p.insB, cal90: c && c.f != null ? c.f : "", maxAng: d ? d.max : "", minStraight: d ? d.minStr : "" };
+    const r = BEND.calc(inp);
     const wall = BEND.toNum(p.wall), extra = [], warns = r.warns.slice();
-    if (!(wall > 0)) extra.push({ f: "wall", msg: "Skriv inn veggtykkelse" });
+    if (!(wall > 0)) extra.push(String(p.wall || "").trim() ? { f: "wall", msg: "Ugyldig veggtykkelse" } : { f: "wall", msg: "Skriv inn veggtykkelse", empty: true });
     else if (m && BEND.toNum(m.maxWall) > 0 && wall > BEND.toNum(m.maxWall)) extra.push({ f: "wall", msg: `Maks veggtykkelse for ${m.name} er ${m.maxWall} mm` });
     else if (d && BEND.toNum(d.wallWarn) > 0 && wall > BEND.toNum(d.wallWarn)) warns.push({ f: "wall", msg: `Sjekk med OP først: Ø${d.od} med over ${d.wallWarn} mm vegg.` });
     const q = BEND.toNum(p.qty || 1);
     if (!(q >= 1 && q % 1 === 0)) extra.push({ f: "qty", msg: "Antall må være et helt tall" });
     if (!d && !String(p.r || "").trim()) extra.push({ f: "R", msg: "Bakken finnes ikke for denne maskinen. Skriv inn radius." });
     const errors = r.errors.concat(extra);
-    return Object.assign({}, r, { ok: r.ok && !extra.length, errors, warns, cal: c && c.f != null ? c : null, die: d, machine: m });
+    const hard = errors.some((e) => !e.empty && e.f !== "segs" && !/^(len|ang)\d+$/.test(e.f));   // wrong wall, number or radius: no marks at all
+    const prefix = hard ? [] : r.ok && !extra.length ? r.marks : BEND.prefix(inp);
+    return Object.assign({}, r, { ok: r.ok && !extra.length, errors, warns, prefix, cal: c && c.f != null ? c : null, die: d, machine: m });
   }
 
   // ----- storage -----
@@ -1915,7 +1942,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // ----- the pipe -----
   function pipeView() {
     const p = pipeAt(S.ploc), r = pipeCalc(p), m = machineOf(p), d = dieOf(p);
-    const E = {}; for (const e of r.errors) if (!E[e.f]) E[e.f] = e.msg;
+    const E = {}; for (const e of r.errors) if (!e.empty && !E[e.f]) E[e.f] = e.msg;
     const W = {}; for (const w of r.warns) if (!W[w.f]) W[w.f] = w.msg;
     const errEl = (k) => `<small class="err" id="pe-${k}">${esc(E[k] || "")}</small><small class="wrn" id="pw-${k}">${esc(E[k] ? "" : W[k] || "")}</small>`;
     const fld = (k, label, ctl, w) => `<div class="fld w${w || 2}${E[k] ? " bad" : ""}" id="pf-${k}"><label for="pi-${k}">${label}</label>${ctl}${errEl(k)}</div>`;
@@ -1936,7 +1963,8 @@ details summary { cursor: pointer; padding: 4px 0; }
         const b = bends[i], ka = "ang" + i;
         seq += `<div class="pbend${E[ka] ? " bad" : ""}" id="pf-${ka}"><div class="ptitle"><span class="pno">${i + 1}</span> Bøy ${i + 1}${bends.length > 1 ? `<button class="btn sm ghost" data-a="pdelbend" data-i="${i}" aria-label="Fjern bøy ${i + 1}">Fjern</button>` : ""}</div>
           <div class="prow"><input id="pi-${ka}" data-pb="${i}:ang" inputmode="decimal" autocomplete="off" type="text" value="${esc(b.ang || "")}" placeholder="grader" aria-label="Vinkel bøy ${i + 1}"><span class="punit">°</span>
-          <span class="seg pdir" role="group" aria-label="Retning bøy ${i + 1}"><button data-a="pdir" data-i="${i}" data-v="H" aria-pressed="${b.dir !== "V"}">Høyre</button><button data-a="pdir" data-i="${i}" data-v="V" aria-pressed="${b.dir === "V"}">Venstre</button></span></div>${errEl(ka)}</div>`;
+          <span class="seg pdir" role="group" aria-label="Retning bøy ${i + 1}"><button data-a="pdir" data-i="${i}" data-v="H" aria-pressed="${b.dir !== "V"}">Høyre</button><button data-a="pdir" data-i="${i}" data-v="V" aria-pressed="${b.dir === "V"}">Venstre</button></span></div>${errEl(ka)}
+          <div class="pmk${r.prefix[i] != null ? " on" : ""}" id="pmk-${i}" aria-live="polite">${pipeMarkHtml(r, i)}</div></div>`;
       }
     });
     const c = r.cal, rSrc = String(p.r || "").trim() ? "overstyrt" : d ? "fra bakken" : "";
@@ -1956,7 +1984,7 @@ details summary { cursor: pointer; padding: 4px 0; }
         ${fld("insA", "Innstikk ende A (mm)", inp("insA", p.insA, true, "0"), 2)}
         ${fld("insB", "Innstikk ende B (mm)", inp("insB", p.insB, true, "0"), 2)}
       </div></section>
-      <section class="panel"><h2>Strekk og bøyer</h2><p class="hint">Fra ende A til ende B. Mål til senter er standard. Er et mål tatt til utsiden eller innsiden av røret ved en bøy, velger du det under målet.</p>
+      <section class="panel"><h2>Strekk og bøyer</h2><p class="hint">Start ved ende A. Skriv inn målet fra enden til senter rør i første bøy og vinkelen, så kommer bøyemerket rett under. Deretter senter til senter til neste bøy, osv. Siste strekk er fra siste bøy til enden, og gir kapplengden. Mål til senter er standard. Er et mål tatt til utsiden eller innsiden av røret ved en bøy, velger du det under målet.</p>
         <div class="pseq">${seq}</div><div><button class="btn" data-a="paddbend">+ Legg til bøy</button></div></section>
       <div id="pipe-out">${pipeOut(p, r)}</div>
       <section class="panel"><details${S.pcalOpen ? " open" : ""} id="pcal"><summary><h2 style="display:inline">Prøvebøy</h2> <span class="pbadge${calRec && calRec.f != null ? " cal" : ""}">${calRec && calRec.f != null ? "Lagret: fratrekk " + fmm(calRec.f, 1) + " mm" : "Ingen lagret"}</span></summary>
@@ -1972,8 +2000,19 @@ details summary { cursor: pointer; padding: 4px 0; }
     </main>`;
   }
   // Results, drawings and the bend list. Re-drawn while typing; nothing old is shown while a field is wrong.
+  function pipeMarkHtml(r, i) {
+    const m = r.prefix[i];
+    return m != null ? `<span class="k">Bøyemerke ${i + 1}</span><b>${fmm(m)} mm</b><span class="d">fra ende A</span>`
+      : `<span class="d">Bøyemerket kommer når strekk ${i + 1} og vinkelen er fylt inn${i > 0 ? " (og merkene før)" : ""}.</span>`;
+  }
   function pipeOut(p, r) {
     const W = r.warns.map((w) => `<div class="pwarn">${esc(w.msg)}</div>`);
+    const missing = r.errors.filter((e) => e.empty);
+    if (!r.ok && missing.length === r.errors.length) {
+      const names = missing.map((e) => e.f === "wall" ? "veggtykkelse" : /^len/.test(e.f) ? "strekk " + (Number(e.f.slice(3)) + 1) : "vinkel på bøy " + (Number(e.f.slice(3)) + 1));
+      return `<section class="panel"><h2>Bøyemerker så langt</h2>${r.prefix.length ? `<div class="pnum">${r.prefix.map((mk, i) => `<div class="pmark"><span class="pno">${i + 1}</span>${fmm(mk)} mm</div>`).join("")}<div class="d">målt fra ende A</div></div>` : ""}
+        <p class="hint">Fyll inn ${esc(names.join(", "))} for å få ${r.prefix.length < (p.bends || []).length ? "resten av merkene og " : ""}kapplengden.</p>${W.join("")}</section>`;
+    }
     if (!r.ok) return `<section class="panel"><div class="perr">Rett opp feltene som er merket med rødt, så kommer merkene og kapplengden.</div>${r.errors.filter((e) => e.f === "segs").map((e) => `<div class="perr">${esc(e.msg)}</div>`).join("")}${W.join("")}</section>`;
     const d = r.die, q = BEND.toNum(p.qty || 1), c = r.cal;
     if (d && !(BEND.toNum(d.minStr) > 0)) W.push(`<div class="pwarn soft">Sjekk at røret når forbi rullene. Minste rette strekk er ikke lagt inn for denne bakken (Innstillinger).</div>`);
@@ -2051,8 +2090,9 @@ details summary { cursor: pointer; padding: 4px 0; }
   function pipeRefresh() {
     const p = pipeAt(S.ploc); if (!p) return;
     const r = pipeCalc(p), E = {}, W = {};
-    for (const e of r.errors) if (!E[e.f]) E[e.f] = e.msg;
+    for (const e of r.errors) if (!e.empty && !E[e.f]) E[e.f] = e.msg;
     for (const w of r.warns) if (!W[w.f]) W[w.f] = w.msg;
+    (p.bends || []).forEach((b, i) => { const el = $("#pmk-" + i); if (el) { el.innerHTML = pipeMarkHtml(r, i); el.classList.toggle("on", r.prefix[i] != null); } });
     document.querySelectorAll("small.err[id^='pe-']").forEach((el) => { const k = el.id.slice(3); el.textContent = E[k] || ""; const box = $("#pf-" + k); if (box) box.classList.toggle("bad", !!E[k]); });
     document.querySelectorAll("small.wrn[id^='pw-']").forEach((el) => { const k = el.id.slice(3); el.textContent = E[k] ? "" : W[k] || ""; });
     const out = $("#pipe-out"); if (out) out.innerHTML = pipeOut(p, r);

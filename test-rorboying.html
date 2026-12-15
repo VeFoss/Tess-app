@@ -31,14 +31,18 @@
       (r) => [["kapp", r.cut, 479.4]]],
     ["8: tomt felt gir feil og ingen tall", { D: 16, R: 48, segs: [seg("300"), seg("")], bends: [{ ang: 90 }] },
       (r) => [["gir feil", r.ok ? 0 : 1, 1], ["ingen kapp", r.cut === undefined ? 1 : 0, 1]]],
+    ["9: merker steg for steg (siste strekk ikke fylt inn ennå)", { D: 16, R: 48, segs: [seg(300), seg(200), seg("")], bends: [{ ang: 90 }, { ang: 45 }] },
+      (r, ref, p) => [["merke 1", p[0], 289.7], ["merke 2", p[1], 478.4], ["ingen kapp ennå", r.ok ? 0 : 1, 1]]],
+    ["10: bare første strekk og vinkel fylt inn", { D: 16, R: 48, segs: [seg(300), seg(""), seg("")], bends: [{ ang: 90 }, { ang: "" }] },
+      (r, ref, p) => [["merke 1", p[0], 289.7], ["bare ett merke", p.length, 1]]],
   ];
   let pass = 0;
   const out = document.getElementById("out");
   for (const [name, input, check, refIn] of cases) {
     let ok = true, det = [];
     try {
-      const r = BEND.calc(input), ref = refIn ? BEND.calc(refIn) : null;
-      for (const [k, got, want] of check(r, ref)) { const good = near(got, want); ok = ok && good; det.push(`${good ? "✓" : "✗"} ${k}: ${typeof got === "number" ? got.toFixed(3) : got} (fasit ${typeof want === "number" ? want.toFixed(3) : want})`); }
+      const r = BEND.calc(input), ref = refIn ? BEND.calc(refIn) : null, pre = BEND.prefix(input);
+      for (const [k, got, want] of check(r, ref, pre)) { const good = near(got, want); ok = ok && good; det.push(`${good ? "✓" : "✗"} ${k}: ${typeof got === "number" ? got.toFixed(3) : got} (fasit ${typeof want === "number" ? want.toFixed(3) : want})`); }
     } catch (e) { ok = false; det.push("Krasj: " + e.message); }
     if (ok) pass++;
     out.insertAdjacentHTML("beforeend", `<tr><td>${name}</td><td class="${ok ? "ok" : "bad"}">${ok ? "OK" : "FEIL"}</td><td>${det.join("<br>")}</td></tr>`);
