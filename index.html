@@ -296,14 +296,14 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Address (slug) of the e-mail function in Supabase. Shown as "send-report" in the dashboard.
   const SEND_FN = "hyper-function";
   // Bump on every release so devices running a cached copy notice and reload.
-  const APP_VERSION = "2026-12-07.1";
+  const APP_VERSION = "2026-12-15.1";
 
   // ---------- helpers ----------
   const $ = (s, el) => (el || document).querySelector(s);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const fmtDate = (iso) => { if (!iso) return ""; const p = String(iso).split("-"); return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : iso; };
-  const nf = (n, d) => (Math.round((Number(n) || 0) * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString("nb-NO", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const nf = (n, d) => (Math.round(num(n) * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString("nb-NO", { minimumFractionDigits: d, maximumFractionDigits: d });
   const qtyStr = (v) => nf(v, num(v) % 1 ? 2 : 0);
   const num = (v) => { const n = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(n) ? n : 0; };
   const uid8 = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
