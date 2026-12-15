@@ -216,6 +216,13 @@ main { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 16
 .pin.bad input { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .pdirb { min-height: 50px; border-radius: 10px; border: 1.5px solid var(--brand); background: var(--tint); color: var(--brand); font: 800 18px var(--f-body); cursor: pointer; }
 .pdirb.v { background: var(--brand); color: #fff; }
+.pdirb { font-size: 16px; padding: 0 2px; }
+.pdrei0 { text-align: center; color: var(--muted); font-weight: 700; }
+.protc { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--sunk); border-radius: 10px; padding: 8px; }
+.protc .d { width: 100%; font-size: 13px; color: var(--muted); }
+.pchip { min-height: 46px; min-width: 56px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 800 16px var(--f-body); cursor: pointer; }
+.pchip[aria-pressed="true"] { border-color: var(--brand); background: var(--tint); color: var(--brand); }
+.pform .protc input { flex: 1 1 80px; min-width: 0; min-height: 46px; font-size: 16px; }
 .pdel { min-height: 50px; border: 0; background: none; color: var(--muted); font-size: 24px; cursor: pointer; }
 .pno.end { background: var(--muted); }
 .pstep .pmk { background: none; padding: 0; gap: 2px 8px; }
@@ -400,7 +407,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Address (slug) of the e-mail function in Supabase. Shown as "send-report" in the dashboard.
   const SEND_FN = "hyper-function";
   // Bump on every release so devices running a cached copy notice and reload.
-  const APP_VERSION = "2026-12-15.9";
+  const APP_VERSION = "2026-12-15.10";
 
   // ---------- helpers ----------
   const $ = (s, el) => (el || document).querySelector(s);
@@ -1925,7 +1932,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   }
   function pipeOpen(docId, rid) {
     S.pback = S.view === "job" ? { view: "job", jobId: S.jobId, tab: S.tab } : { view: "list", home: S.home };
-    S.view = "pipe"; S.ploc = { doc: docId, rid }; S.armed = null; render(); window.scrollTo(0, 0);
+    S.view = "pipe"; S.ploc = { doc: docId, rid }; S.armed = null; S.prot = null; render(); window.scrollTo(0, 0);
   }
   function pipeBack() {
     const b = S.pback || { view: "list", home: "pipes" };
@@ -1984,15 +1991,16 @@ details summary { cursor: pointer; padding: 4px 0; }
     // Outside/inside choices only when asked for, or when a length already uses them.
     const refsUsed = segs.some((s) => (s.a && s.a !== "c") || (s.b && s.b !== "c")), showRefs = refsUsed || !!S.pshowRefs;
     const pin = (k, attrs, val, ph, label) => `<span class="pin${E[k] ? " bad" : ""}" id="pf-${k}"><input id="pi-${k}" ${attrs} inputmode="decimal" autocomplete="off" type="text" value="${esc(val || "")}" placeholder="${ph}" aria-label="${label}"></span>`;
-    let seq = `<div class="pstep phead" aria-hidden="true"><span></span><span>Mål mm</span><span>Vinkel</span><span>H/V</span><span></span></div>`;
+    let seq = `<div class="pstep phead" aria-hidden="true"><span></span><span>Mål mm</span><span>Vinkel</span><span>Drei</span><span></span></div>`;
     segs.forEach((s, i) => {
       const k = "len" + i, last = i === segs.length - 1;
       const what = (i === 0 ? "fra enden" : "fra bøy " + i) + (last ? " til enden" : " til bøy " + (i + 1));
       const refs = showRefs && (i > 0 || !last) ? `<div class="prefs">${i > 0 ? `<label>Ved bøy ${i} ${refSel(i, "a", s.a)}</label>` : ""}${!last ? `<label>Ved bøy ${i + 1} ${refSel(i, "b", s.b)}</label>` : ""}</div>` : "";
       if (!last) {
-        const b = bends[i], ka = "ang" + i, left = b.dir === "V";
-        seq += `<div class="pstep"><span class="pno">${i + 1}</span>${pin(k, `data-ps="${i}:len"`, s.len, i === 0 ? "fra enden" : "senter–senter", "Mål " + what)}${pin(ka, `data-pb="${i}:ang"`, b.ang, "°", "Vinkel bøy " + (i + 1))}<button class="pdirb${left ? " v" : ""}" data-a="pdir" data-i="${i}" data-v="${left ? "H" : "V"}" aria-label="Bøy ${i + 1} går ${left ? "til venstre" : "til høyre"}. Trykk for å bytte.">${left ? "V" : "H"}</button><button class="pdel" data-a="pdelbend" data-i="${i}" aria-label="Fjern bøy ${i + 1}">×</button>
-          <div class="pmk${r.prefix[i] != null ? " on" : ""}" id="pmk-${i}" aria-live="polite">${pipeMarkHtml(r, i)}</div>${refs}<div class="perrs">${errEl(k)}${errEl(ka)}</div></div>`;
+        const b = bends[i], ka = "ang" + i, rot = rotOf(bends, i);
+        const chooser = i > 0 && S.prot === i ? `<div class="protc"><span class="d">Drei røret før bøy ${i + 1}:</span>${[0, 90, 180, 270].map((v) => `<button class="pchip" data-a="prot" data-i="${i}" data-v="${v}" aria-pressed="${rot === v}">${v}°</button>`).join("")}<input data-pb="${i}:rot" inputmode="decimal" autocomplete="off" type="text" value="${esc(b.rotSet && ![0, 90, 180, 270].includes(rot) ? String(b.rot) : "")}" placeholder="annet °" aria-label="Annen dreiing før bøy ${i + 1}"></div>` : "";
+        seq += `<div class="pstep"><span class="pno">${i + 1}</span>${pin(k, `data-ps="${i}:len"`, s.len, i === 0 ? "fra enden" : "senter–senter", "Mål " + what)}${pin(ka, `data-pb="${i}:ang"`, b.ang, "°", "Vinkel bøy " + (i + 1))}${i === 0 ? `<span class="pdrei0" aria-hidden="true">–</span>` : `<button class="pdirb${rot ? " v" : ""}" data-a="protopen" data-i="${i}" aria-expanded="${S.prot === i}" aria-label="Dreiing før bøy ${i + 1}: ${rotTxt(rot)}. Trykk for å endre.">${rotNum(rot)}°</button>`}<button class="pdel" data-a="pdelbend" data-i="${i}" aria-label="Fjern bøy ${i + 1}">×</button>
+          ${chooser}<div class="pmk${r.prefix[i] != null ? " on" : ""}" id="pmk-${i}" aria-live="polite">${pipeMarkHtml(r, i)}</div>${refs}<div class="perrs">${errEl(k)}${errEl(ka)}</div></div>`;
       } else {
         seq += `<div class="padd"><button class="btn" data-a="paddbend">+ Legg til bøy</button></div>
           <div class="pendlbl">${bends.length ? `Slutt på røret: rett ende fra senter bøy ${bends.length}, ingen bøy` : "Rett rør uten bøy: hele lengden"}</div>
@@ -2016,7 +2024,7 @@ details summary { cursor: pointer; padding: 4px 0; }
         ${fld("insA", "Innstikk ende A (mm)", inp("insA", p.insA, true, "0"), 2)}
         ${fld("insB", "Innstikk ende B (mm)", inp("insB", p.insB, true, "0"), 2)}
       </div></section>
-      <section class="panel"><h2>Strekk og bøyer</h2><p class="hint">Første mål er fra enden til senter rør i bøy 1, deretter senter til senter. Merket kommer under hver bøy: det første fra enden, de neste fra forrige merke. Trykk H/V for å bytte høyre/venstre.</p>
+      <section class="panel"><h2>Strekk og bøyer</h2><p class="hint">Første mål er fra enden til senter rør i bøy 1, deretter senter til senter. Merket kommer under hver bøy: det første fra enden, de neste fra forrige merke. «Drei» er hvor mye røret dreies i maskinen før bøyen, med klokka sett fra ende A langs røret: 0° = samme vei som forrige bøy, 180° = motsatt vei, 90°/270° = ut til siden.</p>
         <div class="pseq">${seq}</div>
         <label class="ptog"><input type="checkbox" data-a="prefs"${showRefs ? " checked" : ""}${refsUsed ? " disabled" : ""}> Noen mål er tatt til utsiden eller innsiden av røret</label></section>
       <div id="pipe-out">${pipeOut(p, r)}</div>
@@ -2063,7 +2071,7 @@ details summary { cursor: pointer; padding: 4px 0; }
       <div class="pnote">Bøy til litt under vinkelen, slipp trykket, mål og juster.</div>
       <span class="label">Rett rør med merker</span>${pipeStraightSvg(p, r)}
       <span class="label">Ferdig rør</span>${pipeShapeSvg(p, r)}
-      ${bends.length ? `<span class="label">Bøyer</span><div class="pdlist">${bends.map((b, i) => `<label class="pdone${b.done ? " ok" : ""}"><input type="checkbox" data-pdone="${i}"${b.done ? " checked" : ""}><span class="pno">${i + 1}</span><span><b>${esc(String(b.ang).replace(".", ","))}° ${b.dir === "V" ? "venstre" : "høyre"}</b><span class="d"> · merke ${fmm(markStep(r.marks, i))} mm ${markFrom(i)}${strokeOf(r.deg[i]) ? " · " + esc(strokeOf(r.deg[i])) : ""}</span></span></label>`).join("")}</div>` : ""}</section>`;
+      ${bends.length ? `<span class="label">Bøyer</span><div class="pdlist">${bends.map((b, i) => `<label class="pdone${b.done ? " ok" : ""}"><input type="checkbox" data-pdone="${i}"${b.done ? " checked" : ""}><span class="pno">${i + 1}</span><span><b>${esc(String(b.ang).replace(".", ","))}°</b>${i > 0 ? " · " + esc(rotTxt(rotOf(bends, i))) : ""}<span class="d"> · merke ${fmm(markStep(r.marks, i))} mm ${markFrom(i)}${strokeOf(r.deg[i]) ? " · " + esc(strokeOf(r.deg[i])) : ""}</span></span></label>`).join("")}</div>` : ""}</section>`;
   }
   // The straight pipe, cut length to scale, with numbered marks: from the end to mark 1, then mark to mark.
   function pipeStraightSvg(p, r) {
@@ -2101,15 +2109,43 @@ details summary { cursor: pointer; padding: 4px 0; }
     if (deg.length === L.length) { L.push(T[T.length - 1] + Math.max(40, R)); stub = true; }
     return { D, R, L, T, deg, stub, open: stub || L.length < segs.length };
   }
+  // Turning the pipe in the machine before bend i: degrees clockwise, seen from end A along the pipe.
+  // 0 = the same way as the bend before, 180 = the opposite way (an S), 90/270 = out of the plane.
+  // Pipes saved before this only have H/V per bend: the turn is read from those.
+  function rotOf(bends, i) {
+    if (!i || !bends[i]) return 0;
+    const b = bends[i];
+    if (b.rotSet) { const v = BEND.toNum(b.rot); return isFinite(v) ? ((v % 360) + 360) % 360 : 0; }
+    return (b.dir === "V") === (bends[i - 1].dir === "V") ? 0 : 180;
+  }
+  const rotNum = (v) => String(Math.round(v * 10) / 10).replace(".", ",");
+  const rotTxt = (v) => (v === 0 ? "samme vei som forrige" : v === 180 ? "motsatt vei (drei 180°)" : `drei ${rotNum(v)}°`);
+  // The finished pipe to scale. All bends in one plane: seen straight from the side. Otherwise a 3D sketch (isometric).
   function pipeShapeSvg(p, r) {
     const n = r.deg.length, segs = p.segs || [], bends = p.bends || [];
-    const V = [[0, 0]], H = [];
-    let x = 0, y = 0, h = 0;
+    const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+    const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    // Walk the centre line: t = along the pipe, d = the way the next bend goes.
+    let t = [1, 0, 0], d = [0, 0, bends[0] && bends[0].dir === "V" ? 1 : -1], pos = [0, 0, 0];
+    const V = [pos], line = [pos], rots = [];
     for (let i = 0; i < r.L.length; i++) {
-      H.push(h); x += r.L[i] * Math.cos(h); y += r.L[i] * Math.sin(h); V.push([x, y]);
-      if (i < n) h += (bends[i].dir === "V" ? -1 : 1) * (r.deg[i] * Math.PI) / 180;
+      const vtx = add(pos, t, r.L[i]); V.push(vtx);
+      if (i < n) {
+        const rot = rotOf(bends, i), ph = (rot * Math.PI) / 180; rots.push(rot);
+        d = add(mul(d, Math.cos(ph)), cross(t, d), Math.sin(ph));
+        const th = (r.deg[i] * Math.PI) / 180, start = add(vtx, t, -r.T[i]), c = add(start, d, r.R);
+        line.push(start);
+        for (let k = 1; k <= 12; k++) { const a = (th * k) / 12; line.push(add(add(c, d, -r.R * Math.cos(a)), t, r.R * Math.sin(a))); }
+        const t2 = add(mul(t, Math.cos(th)), d, Math.sin(th)), d2 = add(mul(d, Math.cos(th)), t, -Math.sin(th));
+        t = t2; d = d2;
+      } else line.push(vtx);
+      pos = vtx;
     }
-    const xs = V.map((v) => v[0]), ys = V.map((v) => v[1]);
+    const flat = rots.every((v) => Math.abs(v) < 0.01 || Math.abs(v - 180) < 0.01);
+    const proj = flat ? (q) => [q[0], -q[2]] : (q) => [(q[0] - q[1]) * 0.866, (q[0] + q[1]) * 0.5 - q[2]];
+    const L2 = line.map(proj), V2 = V.map(proj), all = L2.concat(V2);
+    const xs = all.map((v) => v[0]), ys = all.map((v) => v[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const Wd = 340, pad = 46, w = Math.max(maxX - minX, 1), hh = Math.max(maxY - minY, 1);
     let s = (Wd - 2 * pad) / w; if (hh * s > 300) s = 300 / hh;
@@ -2117,33 +2153,28 @@ details summary { cursor: pointer; padding: 4px 0; }
     const P = ([a, b]) => [ox + (a - minX) * s, pad + (b - minY) * s];
     const f = (v) => Math.round(v * 10) / 10;
     const pt = (v) => `${f(v[0])} ${f(v[1])}`;
-    const dir = (i) => [Math.cos(H[i]), Math.sin(H[i])];
-    let d = `M ${pt(P(V[0]))}`;
-    for (let j = 1; j <= n; j++) {
-      const T = r.T[j - 1], ui = dir(j - 1), uo = dir(j), vtx = V[j];
-      const pin = P([vtx[0] - T * ui[0], vtx[1] - T * ui[1]]), pout = P([vtx[0] + T * uo[0], vtx[1] + T * uo[1]]);
-      d += ` L ${pt(pin)} A ${f(r.R * s)} ${f(r.R * s)} 0 0 ${bends[j - 1].dir === "V" ? 0 : 1} ${pt(pout)}`;
-    }
-    d += ` L ${pt(P(V[V.length - 1]))}`;
+    const dir2 = (i) => { const a = P(V2[i]), b = P(V2[i + 1]), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return l > 1e-6 ? [dx / l, dy / l] : [1, 0]; };
+    const path = "M " + L2.map((q) => pt(P(q))).join(" L ");
     const refTxt = { o: " utv", i: " inn" };
     const dims = r.L.map((_, i) => {
       const sg = segs[i] || {};
-      if (r.stub && i === r.L.length - 1) { const [cx, cy] = P(V[i + 1]); return `<text x="${f(cx)}" y="${f(cy + 4)}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--muted)">…</text>`; }
-      const a = P(V[i]), b = P(V[i + 1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, u = dir(i), nx = u[1], ny = -u[0];
+      if (r.stub && i === r.L.length - 1) { const [cx, cy] = P(V2[i + 1]); return `<text x="${f(cx)}" y="${f(cy + 4)}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--muted)">…</text>`; }
+      const a = P(V2[i]), b = P(V2[i + 1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, u = dir2(i), nx = u[1], ny = -u[0];
       const tag = [sg.a && sg.a !== "c" && i > 0 ? refTxt[sg.a] : "", sg.b && sg.b !== "c" && i < n ? refTxt[sg.b] : ""].filter(Boolean)[0] || "";
       return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="var(--brand)" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>
         <text x="${f(mx + nx * 14)}" y="${f(my + ny * 14 + 4)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--brand)">${esc(String(sg.len).replace(".", ","))}${tag}</text>`;
     }).join("");
     const marks = r.deg.map((dg, i) => {
-      const [cx, cy] = P(V[i + 1]);
+      const [cx, cy] = P(V2[i + 1]);
       return `<circle cx="${f(cx)}" cy="${f(cy)}" r="9" fill="var(--brand)"/><text x="${f(cx)}" y="${f(cy + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${i + 1}</text>
-        <text x="${f(cx + 12)}" y="${f(cy - 10)}" font-size="11" fill="var(--ink)">${esc(String(dg).replace(".", ","))}° ${bends[i].dir === "V" ? "V" : "H"}</text>`;
+        <text x="${f(cx + 12)}" y="${f(cy - 10)}" font-size="11" fill="var(--ink)">${esc(String(dg).replace(".", ","))}°${i > 0 && rots[i] ? " ↻" + rotNum(rots[i]) + "°" : ""}</text>`;
     }).join("");
-    const end = (i, label, back) => { const [cx, cy] = P(V[i]), u = dir(back ? H.length - 1 : 0), k = back ? 1 : -1; return `<text x="${f(cx + k * u[0] * 16)}" y="${f(cy + k * u[1] * 16 + 4)}" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ink)">${label}</text>`; };
-    return `<svg class="psvg" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Tegning av ferdig rør med ${n} bøyer">
-      <path d="${d}" fill="none" stroke="var(--muted)" stroke-opacity=".35" stroke-width="${f(Math.max(3, r.D * s))}" stroke-linejoin="round"/>
-      <path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="10 3 2 3"/>
-      ${dims}${marks}${end(0, "A", false)}${r.open ? "" : end(V.length - 1, "B", true)}</svg>`;
+    const end = (i, label, back) => { const [cx, cy] = P(V2[i]), u = dir2(back ? V2.length - 2 : 0), k = back ? 1 : -1; return `<text x="${f(cx + k * u[0] * 16)}" y="${f(cy + k * u[1] * 16 + 4)}" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ink)">${label}</text>`; };
+    return `<svg class="psvg" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${flat ? "Tegning" : "3D-skisse"} av ferdig rør med ${n} bøyer">
+      ${flat ? "" : `<text x="8" y="16" font-size="11" fill="var(--muted)">3D-skisse</text>`}
+      <path d="${path}" fill="none" stroke="var(--muted)" stroke-opacity=".35" stroke-width="${f(Math.max(3, r.D * s))}" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${path}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="10 3 2 3"/>
+      ${dims}${marks}${end(0, "A", false)}${r.open ? "" : end(V2.length - 1, "B", true)}</svg>`;
   }
   // Update results and the field messages without redrawing the inputs (keeps focus and the keyboard up).
   function pipeRefresh() {
@@ -2154,6 +2185,7 @@ details summary { cursor: pointer; padding: 4px 0; }
     (p.bends || []).forEach((b, i) => { const el = $("#pmk-" + i); if (el) { el.innerHTML = pipeMarkHtml(r, i); el.classList.toggle("on", r.prefix[i] != null); } });
     document.querySelectorAll("small.err[id^='pe-']").forEach((el) => { const k = el.id.slice(3); el.textContent = E[k] || ""; const box = $("#pf-" + k); if (box) box.classList.toggle("bad", !!E[k]); });
     document.querySelectorAll("small.wrn[id^='pw-']").forEach((el) => { const k = el.id.slice(3); el.textContent = E[k] ? "" : W[k] || ""; });
+    document.querySelectorAll('[data-a="protopen"]').forEach((btn) => { const v = rotOf(p.bends, Number(btn.dataset.i)); btn.textContent = rotNum(v) + "°"; btn.classList.toggle("v", v !== 0); });
     const out = $("#pipe-out"); if (out) out.innerHTML = pipeOut(p, r);
     const h1 = $(".top h1"); if (h1) h1.textContent = pipeTitle(p);
   }
@@ -2166,7 +2198,7 @@ details summary { cursor: pointer; padding: 4px 0; }
       if (k === "mat" || k === "wall" || k === "r") S.pcalStale = true;
       S.lastPipe = { mach: p.mach, od: p.od, wall: p.wall, mat: p.mat };
     } else if (t.dataset.ps) { const [i, f] = t.dataset.ps.split(":"); if (p.segs[i]) p.segs[i][f] = t.value; }
-    else if (t.dataset.pb) { const [i, f] = t.dataset.pb.split(":"); if (p.bends[i]) p.bends[i][f] = t.value; }
+    else if (t.dataset.pb) { const [i, f] = t.dataset.pb.split(":"); if (p.bends[i]) { p.bends[i][f] = t.value; if (f === "rot") p.bends[i].rotSet = true; } }
     else if (t.dataset.pdone != null) { const b = p.bends[t.dataset.pdone]; if (b) b.done = t.checked; }
     else if (t.dataset.pstroke) {
       const key = calKey(p), all = S.settings.bendCal = S.settings.bendCal || {}, rec = all[key] = all[key] || {};
@@ -3131,10 +3163,17 @@ details summary { cursor: pointer; padding: 4px 0; }
       case "settings": S.view = "settings"; render(); break;
       case "pq": { S.pq = b.dataset.v; const i = $("#pq"); if (i) i.value = S.pq; const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq); window.scrollTo(0, 0); break; }
       case "pnew": pipeNew(b.dataset.doc); break;
+      case "protopen": { const i = Number(b.dataset.i); S.prot = S.prot === i ? null : i; S.keepScroll = true; render(); break; }
+      case "prot": {
+        const p = pipeAt(S.ploc), bd = p && p.bends[Number(b.dataset.i)];
+        if (bd) { bd.rot = b.dataset.v; bd.rotSet = true; touch(S.ploc.doc); }
+        S.prot = null; S.keepScroll = true; render(); break;
+      }
       case "prefs": S.pshowRefs = b.checked; S.keepScroll = true; render(); break;
       case "popen": pipeOpen(b.dataset.doc, b.dataset.rid); break;
       case "pback": pipeBack(); break;
       case "pdir": case "paddbend": case "pdelbend": case "pcopy": case "pdel": case "pcalsave": case "pcaldel": {
+        S.prot = null;
         const p = pipeAt(S.ploc); if (!p) break;
         const i = Number(b.dataset.i);
         if (a === "pdir") { p.bends[i].dir = b.dataset.v; }
