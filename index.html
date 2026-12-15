@@ -111,7 +111,10 @@ button.tile { cursor: pointer; }
 .bnav-in { max-width: 760px; margin: 0 auto; display: flex; height: 68px; position: relative; }
 .bnav .side { flex: 1; display: flex; justify-content: space-around; }
 .bnav .gap { width: 88px; flex: none; }
-.nb { border: 0; background: none; color: var(--muted); display: grid; justify-items: center; align-content: center; gap: 3px; font: 600 12px var(--f-body); min-width: 64px; cursor: pointer; position: relative; }
+.nb { border: 0; background: none; color: var(--muted); display: grid; justify-items: center; align-content: center; gap: 3px; font: 600 12px var(--f-body); flex: 1 1 auto; min-width: 0; max-width: 96px; cursor: pointer; position: relative; }
+.nb > span:not(.c) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bnav .side:has(> .nb:nth-child(3)) .nb { font-size: 11px; letter-spacing: -.01em; }
+.bnav-in:has(.side > .nb:nth-child(3)) .gap { width: 72px; }
 .nb svg { width: 24px; height: 24px; }
 .nb[aria-current="page"] { color: var(--brand); font-weight: 700; }
 .nb .c { position: absolute; top: 7px; left: calc(50% + 6px); background: var(--warn); color: #fff; font: 700 11px/1 var(--f-body); border-radius: 999px; padding: 3px 6px; }
@@ -171,6 +174,21 @@ main { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 16
 /* Job list */
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .search { flex: 1 1 200px; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 10px 18px; min-height: 48px; }
+/* Pressmål */
+.pq-hose { display: grid; gap: 2px; }
+.pq-hose .nr { font: 800 22px var(--f-body); }
+.pq-list { display: grid; gap: 10px; }
+.pq { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: start; background: var(--sunk); border-radius: 12px; padding: 12px 14px; }
+.pq .h { font-weight: 700; font-size: 16px; }
+.pq .d { font-size: 13px; color: var(--muted); }
+.pq .mm { grid-row: span 2; text-align: right; font: 800 26px var(--f-body); color: var(--brand); white-space: nowrap; line-height: 1.1; }
+.pq .mm small { display: block; font: 600 11px var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pq .info { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.pq .tag2 { font: 600 13px var(--f-body); padding: 3px 10px; border-radius: 999px; background: var(--surface); }
+.pq .tag2.warn { background: #fdecc8; color: #7a4a00; }
+.pq .note { grid-column: 1 / -1; font-size: 13px; }
+.pq-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pq-chips button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; min-height: 40px; font: 600 14px var(--f-body); color: var(--ink); cursor: pointer; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .seg button { border: 1.5px solid transparent; background: var(--surface); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-weight: 600; color: var(--ink); min-height: 44px; box-shadow: var(--shadow); }
 .seg button[aria-pressed="true"] { background: var(--tint); border-color: var(--brand); color: var(--brand); font-weight: 700; }
@@ -296,7 +314,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Address (slug) of the e-mail function in Supabase. Shown as "send-report" in the dashboard.
   const SEND_FN = "hyper-function";
   // Bump on every release so devices running a cached copy notice and reload.
-  const APP_VERSION = "2026-12-15.1";
+  const APP_VERSION = "2026-12-15.2";
 
   // ---------- helpers ----------
   const $ = (s, el) => (el || document).querySelector(s);
@@ -374,6 +392,23 @@ details summary { cursor: pointer; padding: 4px 0; }
     }).catch(() => { KAT.state = "failed"; });
   }
   const katName = (nr) => (nr ? KAT.byNr[String(nr).trim().toUpperCase()] || "" : "");
+  // ---------- crimp tables (pressmål) ----------
+  // pressmal.json is built from TESS' published crimp tables (tess.no/pressetabeller). One entry per hose series + size + ferrule:
+  // s series, d dash size, h ferrule (or ferrule marking for one-piece fittings), m marking, p crimp diameter mm ("18,0 / 16,5" = conical),
+  // k conical, su/si strip length outside/inside mm, a insert category, it insert type, il insertion length mm, n note, t table.
+  // Kept in localStorage too, so the lookup works offline once it has been opened.
+  const PRESS = { list: [], state: "idle" };
+  function loadPress() {
+    if (PRESS.state === "ready" || PRESS.state === "loading") return;
+    const use = (d) => { PRESS.list = d; PRESS.state = "ready"; };
+    try { const c = JSON.parse(localStorage.getItem("jobbkort.pressmal") || "null"); if (c && Array.isArray(c.d)) { use(c.d); if (c.v === APP_VERSION) return; } } catch (e) {}
+    if (PRESS.state !== "ready") PRESS.state = "loading";
+    fetch("pressmal.json?v=" + APP_VERSION).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => {
+      if (!Array.isArray(d)) throw new Error("bad data");
+      use(d); try { localStorage.setItem("jobbkort.pressmal", JSON.stringify({ v: APP_VERSION, d })); } catch (e) {}
+      if (S.view === "list" && S.home === "press") { const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq || ""); }
+    }).catch(() => { if (PRESS.state !== "ready") { PRESS.state = "failed"; const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq || ""); } });
+  }
   // Kind of part from the catalogue: "s" hose, "i" insert, "h" ferrule ("" when unknown). The hose form only suggests the
   // kind each field is for.
   const katKind = (nr) => (nr ? KAT.kind[String(nr).trim().toUpperCase()] || "" : "");
@@ -560,10 +595,11 @@ details summary { cursor: pointer; padding: 4px 0; }
   ICONS.gear = ico('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>');
   ICONS.befaring = ico('<path d="M4 7h7a4 4 0 0 1 4 4v9"/><path d="M4 11h7v9"/><path d="M4 5v8M13 20h4"/>');
   ICONS.check = ico('<path d="M5 12.5l4.5 4.5L19 7"/>');
+  ICONS.press = ico('<rect x="8" y="8" width="8" height="8" rx="1.5"/><path d="M12 2v4M10 4.5l2 1.5 2-1.5M12 22v-4M10 19.5l2-1.5 2 1.5M2 12h4M4.5 10l1.5 2-1.5 2M22 12h-4M19.5 10L18 12l1.5 2"/>');
   const TABS = [["info", "Jobb"], ["hoses", "Slanger"], ["tests", "Sikkerhetstest"], ["items", "Varer"], ["hours", "Timer"], ["orders", "Bestill"], ["notes", "Notater"], ["send", "Rapport"]];
   // Modules each user can turn off in Innstillinger. All are on by default, except the safety test (welding equipment only).
   // A tab stays visible in a job that already has something registered in it.
-  const MOD_TOGGLES = [["hoses", "Slanger", "oppmåling av slanger og produksjonsliste"], ["tests", "Sikkerhetstest", "sveiseapparater, IEC 60974-4, rapport som PDF"], ["items", "Varer", "materiell brukt på jobben"], ["hours", "Timer", "timeføring med TTM-koder og overtid"], ["orders", "Bestill", "varer som må bestilles"], ["notes", "Notater", "notater, avvik og bilder"], ["befaring", "Befaring", "rørjobber: rørstrekk, materialberegning og sjekkliste"]];
+  const MOD_TOGGLES = [["hoses", "Slanger", "oppmåling av slanger og produksjonsliste"], ["tests", "Sikkerhetstest", "sveiseapparater, IEC 60974-4, rapport som PDF"], ["items", "Varer", "materiell brukt på jobben"], ["hours", "Timer", "timeføring med TTM-koder og overtid"], ["orders", "Bestill", "varer som må bestilles"], ["notes", "Notater", "notater, avvik og bilder"], ["befaring", "Befaring", "rørjobber: rørstrekk, materialberegning og sjekkliste"], ["press", "Pressmål", "slå opp hylse, pressmål og skrelling for en slange"]];
   const MOD_OPT_IN = ["tests", "befaring"];
   const modKey = (k) => (MOD_OPT_IN.includes(k) ? k : "show_" + k);
   const modOn = (k) => !MOD_TOGGLES.some(([m]) => m === k) || (MOD_OPT_IN.includes(k) ? !!S.settings[k] : S.settings[modKey(k)] !== false);
@@ -1587,7 +1623,7 @@ details summary { cursor: pointer; padding: 4px 0; }
     else if (S.view === "survey" && S.surveys[S.sid]) app.innerHTML = surveyView(S.surveys[S.sid]);
     else if (S.view === "settings") app.innerHTML = settingsView();
     else if (S.view === "team") app.innerHTML = teamView();
-    else { S.view = "list"; if (S.home === "surveys" && !surveysShown()) S.home = "jobs"; app.innerHTML = S.home === "orders" ? ordersView() : S.home === "surveys" ? surveysView() : listView(); }
+    else { S.view = "list"; if (S.home === "surveys" && !surveysShown()) S.home = "jobs"; if (S.home === "press" && !modOn("press")) S.home = "jobs"; app.innerHTML = S.home === "orders" ? ordersView() : S.home === "surveys" ? surveysView() : S.home === "press" ? pressView() : listView(); }
     setSave(S.saveState);
     hydratePhotos();
     if (S.keepScroll) window.scrollTo(0, y);
@@ -1625,10 +1661,12 @@ details summary { cursor: pointer; padding: 4px 0; }
     const showOrders = modOn("orders") || waiting;
     if (!showOrders && S.home === "orders") S.home = "jobs";
     const nb = (attrs, icon, label, cur, c) => `<button class="nb" ${attrs}${cur ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${c ? `<span class="c">${c}</span>` : ""}</button>`;
+    // Pressmål sits on the right, or on the left when Befaring also takes room on the right.
+    const pressNb = modOn("press") ? nb('data-a="home" data-v="press"', ICONS.press, "Pressmål", S.view === "list" && S.home === "press") : "", pressLeft = surveysShown();
     return `<nav class="bnav" aria-label="Hovedmeny"><div class="bnav-in">
-      <div class="side">${nb('data-a="home" data-v="jobs"', ICONS.jobs, "Jobber", S.view === "list" && S.home === "jobs")}${showOrders ? nb('data-a="home" data-v="orders"', ICONS.orders, "Bestill", S.view === "list" && S.home === "orders", waiting) : ""}</div>
+      <div class="side">${nb('data-a="home" data-v="jobs"', ICONS.jobs, "Jobber", S.view === "list" && S.home === "jobs")}${showOrders ? nb('data-a="home" data-v="orders"', ICONS.orders, "Bestill", S.view === "list" && S.home === "orders", waiting) : ""}${pressLeft ? pressNb : ""}</div>
       <div class="gap"></div>
-      <div class="side">${surveysShown() ? nb('data-a="home" data-v="surveys"', ICONS.befaring, "Befaring", S.view === "list" && S.home === "surveys") : ""}${nb('data-a="settings"', ICONS.gear, "Innstillinger", S.view === "settings" || S.view === "team")}</div>
+      <div class="side">${pressLeft ? "" : pressNb}${surveysShown() ? nb('data-a="home" data-v="surveys"', ICONS.befaring, "Befaring", S.view === "list" && S.home === "surveys") : ""}${nb('data-a="settings"', ICONS.gear, "Innstillinger", S.view === "settings" || S.view === "team")}</div>
       <button class="fab" data-a="new" aria-label="${S.view === "list" && S.home === "surveys" ? "Ny befaring" : "Ny jobb"}">${ICONS.plus}</button></div></nav>`;
   }
   // ---------- Befaring: survey before a pipe job ----------
@@ -1648,6 +1686,62 @@ details summary { cursor: pointer; padding: 4px 0; }
   const RUN_PILL = { "Ikke målt": "venter", "Mal laget": "bestilt", "Målt": "mottatt" };
   const mySurveys = () => Object.values(S.surveys).filter((v) => v && v.type === "survey" && ownerOf(v) === myId());
   const surveysShown = () => modOn("befaring") || mySurveys().length > 0;
+  // ---------- Pressmål: look up ferrules, crimp diameter and stripping for a hose ----------
+  const PRESS_CAT = { MF: "MF (Manuli two piece)", ST: "ST (PH two piece)", SF: "Spiralfit", IL: "IL", ILI: "ILI", XL: "XL", "IL Plus": "IL Plus", ZO: "ZEC type O", ZTL: "ZEC type LT", ZM: "ZEC type M" };
+  const pressNorm = (q) => String(q || "").toUpperCase().replace(/\s+/g, "").replace(/^(\d+)-(\d)$/, "$1-0$2");
+  function pressView() {
+    loadPress(); loadKat();
+    return homeHeader("Pressmål", false) + `<main class="with-bnav">
+      <div class="toolbar"><input id="pq" class="search" type="search" inputmode="text" autocomplete="off" placeholder="Varenr. på slangen, f.eks. 5256-06" value="${esc(S.pq || "")}" aria-label="Varenummer på slangen"></div>
+      <div id="press-res" aria-live="polite">${pressResults(S.pq || "")}</div></main>` + bottomNav();
+  }
+  function pressCard(e, showHose) {
+    const fer = /^\d+-\d+$/.test(e.h) ? e.h : "", name = fer ? katName(fer) : "";
+    const strip = e.su && e.si ? `Skrell utvendig ${e.su} mm og innvendig ${e.si} mm` : e.su ? `Skrell utvendig ${e.su} mm` : "Ingen skrelling";
+    const mm = e.k ? e.p.replace(" / ", " → ") : e.p;
+    const tags = [`<span class="tag2${e.su ? " warn" : ""}">${esc(strip)}</span>`];
+    if (e.a) tags.push(`<span class="tag2">Innsats: ${esc(PRESS_CAT[e.a] || e.a)}</span>`);
+    if (e.it) tags.push(`<span class="tag2">Innsats: ${esc(e.it)}</span>`);
+    if (e.il) tags.push(`<span class="tag2">Innstikk ${esc(e.il)} mm</span>`);
+    const notes = [];
+    if (e.k) notes.push("Konisk pressing: press hele hylsen ned til første mål. Trekk så gripesporet på hylse og innsats ut av pressbakken, og press resten ned til andre mål.");
+    if (e.il) notes.push("Sett strek på slangen ved innstikkslengden, og skyv innsatsen inn til hylsekanten treffer streken.");
+    if (e.n) notes.push(e.n);
+    return `<div class="pq"><div><div class="h">${showHose ? esc(e.s + "-" + e.d) + " · " : ""}${fer ? "Hylse " + esc(fer) : "Hylsemerking " + esc(e.h)}</div>
+      <div class="d">${esc([name, e.m && "Merking " + e.m].filter(Boolean).join(" · "))}</div></div>
+      <div class="mm">${esc(mm)}<small>mm pressmål</small></div>
+      <div class="d">${esc(e.t)}</div>
+      <div class="info">${tags.join("")}</div>${notes.map((t) => `<div class="note">${esc(t)}</div>`).join("")}</div>`;
+  }
+  function pressResults(raw) {
+    if (PRESS.state === "failed") return `<div class="empty"><p>Fant ikke pressetabellene. Sjekk nettet og prøv igjen.</p></div>`;
+    if (PRESS.state !== "ready") return `<div class="empty"><p>Henter pressetabellene …</p></div>`;
+    const q = pressNorm(raw), L = PRESS.list;
+    if (!q) return `<section class="panel"><p class="hint">Skriv varenummeret på slangen, f.eks. <b>5256-06</b>. Du får opp hylsene som passer, pressmålet og om slangen skal skrelles. Skriver du bare serien (<b>5256</b>), får du alle dimensjonene. Du kan også søke på et hylsenummer.</p>
+      <p class="hint">Tallene er hentet fra TESS sine pressetabeller (tess.no/pressetabeller). Kontroller alltid pressmålet med skyvelære.</p></section>`;
+    const hoseHead = (nr) => { const n = katName(nr); return `<div class="pq-hose"><span class="nr">${esc(nr)}</span>${n ? `<span class="d">${esc(n)}</span>` : ""}</div>`; };
+    const m = q.match(/^(\d+)-(\d\d)$/);
+    // one hose
+    if (m) {
+      const hits = L.filter((e) => e.s === m[1] && e.d === m[2]);
+      if (hits.length) return `<section class="panel">${hoseHead(q)}<span class="label">${hits.length} ${hits.length === 1 ? "hylse" : "hylser"}</span><div class="pq-list">${hits.map((e) => pressCard(e)).join("")}</div></section>`;
+      const fer = L.filter((e) => e.h.toUpperCase() === q);
+      if (fer.length) return `<section class="panel"><div class="pq-hose"><span class="nr">Hylse ${esc(q)}</span>${katName(q) ? `<span class="d">${esc(katName(q))}</span>` : ""}</div><span class="label">Brukes på ${fer.length} ${fer.length === 1 ? "slange" : "slanger"}</span><div class="pq-list">${fer.map((e) => pressCard(e, true)).join("")}</div></section>`;
+      const sizes = [...new Set(L.filter((e) => e.s === m[1]).map((e) => e.s + "-" + e.d))];
+      return `<div class="empty"><p>Fant ikke ${esc(q)} i pressetabellene.${sizes.length ? " Dimensjoner som finnes for " + esc(m[1]) + ":" : ""}</p></div>${sizes.length ? pressChips(sizes) : ""}`;
+    }
+    // a whole series
+    if (/^\d+$/.test(q) && L.some((e) => e.s === q)) {
+      const sizes = [...new Set(L.filter((e) => e.s === q).map((e) => e.d))];
+      return pressChips(sizes.map((d) => q + "-" + d)) + sizes.map((d) => { const hits = L.filter((e) => e.s === q && e.d === d); return `<section class="panel">${hoseHead(q + "-" + d)}<div class="pq-list">${hits.map((e) => pressCard(e)).join("")}</div></section>`; }).join("");
+    }
+    // still typing: suggest hose numbers (and ferrules) that start with what is typed
+    const hoses = [...new Set(L.map((e) => e.s + "-" + e.d))].filter((n) => n.startsWith(q) || n.replace("-", "").startsWith(q.replace("-", "")));
+    const fers = [...new Set(L.map((e) => e.h.toUpperCase()))].filter((n) => /^\d+-\d+$/.test(n) && n.startsWith(q));
+    if (!hoses.length && !fers.length) return `<div class="empty"><p>Ingen slanger eller hylser i pressetabellene som begynner på ${esc(raw.trim())}.</p></div>`;
+    return (hoses.length ? `<span class="label">Slanger</span>${pressChips(hoses.slice(0, 40))}` : "") + (fers.length ? `<span class="label">Hylser</span>${pressChips(fers.slice(0, 20))}` : "");
+  }
+  const pressChips = (list) => `<div class="pq-chips">${list.map((n) => `<button data-a="pq" data-v="${esc(n)}">${esc(n)}</button>`).join("")}</div>`;
   const surveyTitle = (v) => v.navn || v.kunde || "Ny befaring";
   const runLabel = (v, rid) => { const r = (v.runs || []).find((x) => ridOf(x) === rid); return r ? r.tag || "Rørstrekk" : "Rørstrekk"; };
   const normOd = (t) => String(t || "").trim().replace(/\s*[xX×*]\s*/, "×").replace(/\./g, ",");
@@ -2519,6 +2613,7 @@ details summary { cursor: pointer; padding: 4px 0; }
       case "open": if (!S.jobs[b.dataset.id]) break; S.backTo = S.view === "team" ? "team" : "list"; S.assignOpen = false; S.shareOpen = false; S.view = "job"; S.jobId = b.dataset.id; S.tab = b.dataset.tab || "info"; S.edit = null; render(); window.scrollTo(0, 0); break;
       case "back": S.view = S.view === "job" && S.backTo === "team" ? "team" : "list"; S.backTo = ""; S.jobId = null; S.sid = null; S.edit = null; render(); window.scrollTo(0, 0); break;
       case "settings": S.view = "settings"; render(); break;
+      case "pq": { S.pq = b.dataset.v; const i = $("#pq"); if (i) i.value = S.pq; const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq); window.scrollTo(0, 0); break; }
       case "home": S.view = "list"; S.jobId = null; S.sid = null; S.q = ""; S.home = b.dataset.v; render(); window.scrollTo(0, 0); break;
       case "filter": S.filter = b.dataset.v; render(); break;
       case "tfilter": S.tfilter = b.dataset.v; render(); break;
@@ -2757,6 +2852,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   document.addEventListener("input", (e) => {
     const t = e.target;
     if (t.dataset && t.dataset.cat) showAc(t);
+    if (t.id === "pq") { S.pq = t.value; const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq); return; }
     if (t.id === "q") { S.q = t.value; const pos = t.selectionStart; render(); const q = $("#q"); q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} return; }
     if (t.id && t.id.startsWith("set-")) {
       S.settings[t.name] = t.type === "checkbox" ? t.checked : t.value; touch("settings");
