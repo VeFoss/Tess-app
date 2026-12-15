@@ -115,6 +115,9 @@ button.tile { cursor: pointer; }
 .nb > span:not(.c) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bnav .side:has(> .nb:nth-child(3)) .nb { font-size: 11px; letter-spacing: -.01em; }
 .bnav-in:has(.side > .nb:nth-child(3)) .gap { width: 72px; }
+/* Three on a side: each button only as wide as its label, so Befaring and Innstillinger fit next to a short one. */
+.bnav .side:has(> .nb:nth-child(3)) { justify-content: space-evenly; }
+.bnav .side:has(> .nb:nth-child(3)) .nb { flex: 0 1 auto; padding-left: 2px; padding-right: 2px; min-width: 40px; }
 .nb svg { width: 24px; height: 24px; }
 .nb[aria-current="page"] { color: var(--brand); font-weight: 700; }
 .nb .c { position: absolute; top: 7px; left: calc(50% + 6px); background: var(--warn); color: #fff; font: 700 11px/1 var(--f-body); border-radius: 999px; padding: 3px 6px; }
@@ -174,6 +177,58 @@ main { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 16
 /* Job list */
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .search { flex: 1 1 200px; min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 10px 18px; min-height: 48px; }
+/* Rørbøying */
+.plist { display: grid; gap: 8px; }
+.pcard { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; border: 0; background: var(--sunk); border-radius: 12px; padding: 12px 14px; color: var(--ink); cursor: pointer; font: inherit; min-height: 60px; }
+.pcard .grow { display: grid; gap: 2px; min-width: 0; }
+.pcard .d, .pform .d, .pdone .d { font-size: 13px; color: var(--muted); font-weight: 500; }
+.pcut { text-align: right; font: 800 18px var(--f-body); white-space: nowrap; }
+.pcut small { display: block; font: 600 12px var(--f-body); color: var(--muted); }
+.pform input, .pform select { min-height: 52px; font-size: 18px; }
+.pform .refs select { min-height: 44px; font-size: 15px; }
+.pstatic { min-height: 52px; display: flex; align-items: center; font: 700 18px var(--f-body); }
+.pseq { display: grid; gap: 10px; }
+.pseg, .pbend { border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+.pseg { background: var(--sunk); }
+.pbend { background: var(--tint); border-left: 4px solid var(--brand); }
+.pseg.bad, .pbend.bad { box-shadow: inset 0 0 0 2px var(--warn); }
+.ptitle { font-weight: 800; display: flex; align-items: center; gap: 8px; }
+.ptitle .btn { margin-left: auto; }
+.prow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.prow > input { flex: 1 1 110px; min-width: 0; font-size: 22px; font-weight: 700; }
+.prow.refs label { display: grid; gap: 4px; font: 600 13px var(--f-body); color: var(--muted); flex: 1 1 140px; }
+.punit { font-weight: 800; color: var(--muted); font-size: 18px; }
+.pdir button { min-height: 52px; min-width: 84px; }
+.pno { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; font: 800 14px var(--f-body); flex: none; }
+.fld.bad input, .fld.bad select { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+small.err { color: var(--warn); font-weight: 700; font-size: 13px; }
+small.wrn { color: #9a5b00; font-weight: 600; font-size: 13px; }
+small.err:empty, small.wrn:empty { display: none; }
+.pbig { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.pnum { background: var(--sunk); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; }
+.pnum .k { font: 600 12px var(--f-body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.pnum .v { font: 800 32px var(--f-body); color: var(--brand); line-height: 1.1; }
+.pmark { display: flex; align-items: center; gap: 10px; font: 800 24px var(--f-body); white-space: nowrap; }
+.pbig .pnum:first-child { grid-column: 1 / -1; }
+.pwarn { background: #fdecc8; color: #7a4a00; border-radius: 10px; padding: 10px 12px; font-weight: 600; font-size: 14px; }
+.pwarn.soft { background: var(--sunk); color: var(--ink); font-weight: 500; }
+.perr { background: #fde2e1; color: #8a1c14; border-radius: 10px; padding: 10px 12px; font-weight: 700; font-size: 14px; }
+.pnote { border-left: 4px solid var(--brand); padding: 6px 12px; font-weight: 600; }
+.pbadge { display: inline-block; padding: 4px 10px; border-radius: 999px; font: 700 12px var(--f-body); background: var(--sunk); color: var(--muted); vertical-align: middle; }
+.pbadge.cal { background: var(--tint); color: var(--brand); }
+.psvg { width: 100%; height: auto; display: block; background: var(--sunk); border-radius: 12px; }
+.pdlist { display: grid; gap: 8px; }
+.pdone { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 6px 12px; background: var(--sunk); border-radius: 12px; font-size: 16px; cursor: pointer; }
+.pdone input { width: 28px; height: 28px; flex: none; accent-color: var(--brand); }
+.pdone.ok > span:last-child { opacity: .55; text-decoration: line-through; }
+.psteps { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+#pcal summary { cursor: pointer; list-style-position: outside; }
+.bm { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.bmt { width: 100%; border-collapse: collapse; }
+.bmt th { font: 600 12px var(--f-body); color: var(--muted); text-align: left; padding: 2px 3px; }
+.bmt td { padding: 2px 3px; }
+.bmt input { width: 100%; min-height: 42px; min-width: 0; }
+.pcal { display: flex; gap: 10px; align-items: center; background: var(--sunk); border-radius: 10px; padding: 6px 10px; }
 /* Pressmål */
 .pq-hose { display: grid; gap: 2px; }
 .pq-hose .nr { font: 800 22px var(--f-body); }
@@ -314,7 +369,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Address (slug) of the e-mail function in Supabase. Shown as "send-report" in the dashboard.
   const SEND_FN = "hyper-function";
   // Bump on every release so devices running a cached copy notice and reload.
-  const APP_VERSION = "2026-12-15.3";
+  const APP_VERSION = "2026-12-15.4";
 
   // ---------- helpers ----------
   const $ = (s, el) => (el || document).querySelector(s);
@@ -595,12 +650,13 @@ details summary { cursor: pointer; padding: 4px 0; }
   ICONS.gear = ico('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>');
   ICONS.befaring = ico('<path d="M4 7h7a4 4 0 0 1 4 4v9"/><path d="M4 11h7v9"/><path d="M4 5v8M13 20h4"/>');
   ICONS.check = ico('<path d="M5 12.5l4.5 4.5L19 7"/>');
+  ICONS.pipes = ico('<path d="M3 18h6a5 5 0 0 0 5-5V9a3 3 0 0 1 3-3h4"/><path d="M3 15v6M21 3v6"/>');
   ICONS.press = ico('<rect x="8" y="8" width="8" height="8" rx="1.5"/><path d="M12 2v4M10 4.5l2 1.5 2-1.5M12 22v-4M10 19.5l2-1.5 2 1.5M2 12h4M4.5 10l1.5 2-1.5 2M22 12h-4M19.5 10L18 12l1.5 2"/>');
-  const TABS = [["info", "Jobb"], ["hoses", "Slanger"], ["tests", "Sikkerhetstest"], ["items", "Varer"], ["hours", "Timer"], ["orders", "Bestill"], ["notes", "Notater"], ["send", "Rapport"]];
+  const TABS = [["info", "Jobb"], ["hoses", "Slanger"], ["pipes", "Rør"], ["tests", "Sikkerhetstest"], ["items", "Varer"], ["hours", "Timer"], ["orders", "Bestill"], ["notes", "Notater"], ["send", "Rapport"]];
   // Modules each user can turn off in Innstillinger. All are on by default, except the safety test (welding equipment only).
   // A tab stays visible in a job that already has something registered in it.
-  const MOD_TOGGLES = [["hoses", "Slanger", "oppmåling av slanger og produksjonsliste"], ["tests", "Sikkerhetstest", "sveiseapparater, IEC 60974-4, rapport som PDF"], ["items", "Varer", "materiell brukt på jobben"], ["hours", "Timer", "timeføring med TTM-koder og overtid"], ["orders", "Bestill", "varer som må bestilles"], ["notes", "Notater", "notater, avvik og bilder"], ["befaring", "Befaring", "rørjobber: rørstrekk, materialberegning og sjekkliste"], ["press", "Pressmål", "slå opp hylse, pressmål og skrelling for en slange"]];
-  const MOD_OPT_IN = ["tests", "befaring"];
+  const MOD_TOGGLES = [["hoses", "Slanger", "oppmåling av slanger og produksjonsliste"], ["tests", "Sikkerhetstest", "sveiseapparater, IEC 60974-4, rapport som PDF"], ["items", "Varer", "materiell brukt på jobben"], ["hours", "Timer", "timeføring med TTM-koder og overtid"], ["orders", "Bestill", "varer som må bestilles"], ["notes", "Notater", "notater, avvik og bilder"], ["befaring", "Befaring", "rørjobber: rørstrekk, materialberegning og sjekkliste"], ["press", "Pressmål", "slå opp hylse, pressmål og skrelling for en slange"], ["pipes", "Rørbøying", "bøying av hydraulikkrør: merker, kapplengde og tegning"]];
+  const MOD_OPT_IN = ["tests", "befaring", "pipes"];
   const modKey = (k) => (MOD_OPT_IN.includes(k) ? k : "show_" + k);
   const modOn = (k) => !MOD_TOGGLES.some(([m]) => m === k) || (MOD_OPT_IN.includes(k) ? !!S.settings[k] : S.settings[modKey(k)] !== false);
   const STATUS = { aktiv: "Pågår", ferdig: "Ferdig", sendt: "Sendt" };
@@ -617,7 +673,8 @@ details summary { cursor: pointer; padding: 4px 0; }
   const pending = new Set();
   // Surveys (Befaring) are documents of their own, with ids starting "bf-". They sync like jobs, in the same table,
   // but are kept apart from the jobs here so nothing that works on jobs sees them.
-  const isSurveyId = (id) => String(id).startsWith("bf-");
+  // Surveys ("bf-…") and each user's own pipes ("rr-…") are kept in S.surveys.
+  const isSurveyId = (id) => /^(bf|rr)-/.test(String(id));
   const storeOf = (id) => (isSurveyId(id) ? S.surveys : S.jobs);
   const curDoc = () => (S.view === "survey" ? S.surveys[S.sid] : S.jobs[S.jobId]);
   function saveLocal() {
@@ -664,12 +721,12 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Two people (or two devices) can change the same job before it syncs. Instead of the last save winning the whole
   // job, the server version is merged with mine: rows by their id, other fields one by one, against the last version
   // both sides agreed on (S.base). What I changed since then wins; everything else comes from the server.
-  const ROW_LISTS = ["hoses", "items", "hours", "orders", "photos", "tests", "runs", "checks"];
+  const ROW_LISTS = ["hoses", "items", "hours", "orders", "photos", "tests", "runs", "checks", "pipes"];
   const newRid = () => "r" + uid8();
   function hashStr(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   // Rows from before ids existed get one computed from content and position, so every device arrives at the same id.
   function ensureRids(job) {
-    if (!job || (job.type !== "job" && job.type !== "survey")) return job;
+    if (!job || (job.type !== "job" && job.type !== "survey" && job.type !== "pipes")) return job;
     for (const k of ROW_LISTS) (job[k] || []).forEach((r, i) => { if (r && !r.rid && !r.id) r.rid = "L" + hashStr(k + i + JSON.stringify(r)); });
     // Pipe ends registered under the earlier name.
     for (const r of job.runs || []) for (const k of ["e1", "e2"]) if (r[k] === "24° DIN") r[k] = "Ermeto";
@@ -961,7 +1018,7 @@ details summary { cursor: pointer; padding: 4px 0; }
       if (pending.has(r.id) || dirty.has(r.id)) {
         // A job I have unsent changes to: if the server version moved on since our common version, merge the two.
         const cur = storeOf(r.id)[r.id];
-        if (isJob && !dirty.has(r.id) && !r.deleted && cur && r.data && (r.data.type === "job" || r.data.type === "survey")) {
+        if (isJob && !dirty.has(r.id) && !r.deleted && cur && r.data && (r.data.type === "job" || r.data.type === "survey" || r.data.type === "pipes")) {
           const base = S.base[r.id] || null;
           if (up > ((base && base.updated) || 0)) {
             const theirs = ensureRids(clone(r.data));
@@ -1177,6 +1234,10 @@ details summary { cursor: pointer; padding: 4px 0; }
         for (const { r } of g.rows) line(`  ${qtyStr(r.qty)} ${r.unit || "stk"}  ${[r.nr, r.desc || katName(r.nr)].filter(Boolean).join("  ")}${r.lager ? "  [Lager " + r.lager + "]" : ""}${r.note ? " (" + r.note + ")" : ""}`);
       }
     }
+    if ((job.pipes || []).length) {
+      hr(); line("RØR (BØYING):");
+      for (const p of pipeReportRows(job)) line(`  ${p.qty} stk  ${p.name}  ${p.dim}  kapp ${p.cut}`);
+    }
     const ord = jobOrders(job.id).filter((o) => o.status !== "mottatt");
     if (ord.length) {
       hr(); line("MÅ BESTILLES:");
@@ -1281,6 +1342,11 @@ details summary { cursor: pointer; padding: 4px 0; }
       const rows = groupItems(job.items).map((g) => `<tr><td colspan="4" style="${F}padding:12px 10px 4px;font-size:11px;font-weight:700;color:${G};text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid ${LINE}">${e(g.label)}</td></tr>` +
         g.rows.map(({ r }) => `<tr>${td(`<span style="font-family:Consolas,monospace;font-size:13px">${e(r.nr || "")}</span>`, "white-space:nowrap;")}${td(e(r.desc || katName(r.nr)) + small(e([r.lager && "Lager " + r.lager, r.note].filter(Boolean).join(" · "))))}${td(`<b>${e(qtyStr(r.qty))}</b>`, R)}${td(e(r.unit || "stk"), "white-space:nowrap;")}</tr>`).join("")).join("");
       out.push(section("Materiell", table(th("Varenr.") + th("Beskrivelse") + th("Antall", R) + th("Enhet"), rows)));
+    }
+    // Pipes
+    if ((job.pipes || []).length) {
+      const rows = pipeReportRows(job).map((p) => `<tr>${td(`<b>${e(p.name)}</b>` + small(e(p.bends + (p.bends === 1 ? " bøy" : " bøyer"))))}${td(e(p.dim))}${td(`<b>${e(p.qty)}</b>`, R)}${td(e(p.cut), R + "white-space:nowrap;")}</tr>`).join("");
+      out.push(section("Rør", table(th("Rør") + th("Dimensjon") + th("Antall", R) + th("Kapplengde", R), rows)));
     }
 
     // Orders
@@ -1621,9 +1687,10 @@ details summary { cursor: pointer; padding: 4px 0; }
     else if (S.view === "login" || S.view === "newpass") app.innerHTML = loginView(S.view === "newpass");
     else if (S.view === "job" && S.jobs[S.jobId]) app.innerHTML = jobView(S.jobs[S.jobId]);
     else if (S.view === "survey" && S.surveys[S.sid]) app.innerHTML = surveyView(S.surveys[S.sid]);
+    else if (S.view === "pipe" && pipeAt(S.ploc)) app.innerHTML = pipeView();
     else if (S.view === "settings") app.innerHTML = settingsView();
     else if (S.view === "team") app.innerHTML = teamView();
-    else { S.view = "list"; if (S.home === "surveys" && !surveysShown()) S.home = "jobs"; if (S.home === "press" && !modOn("press")) S.home = "jobs"; app.innerHTML = S.home === "orders" ? ordersView() : S.home === "surveys" ? surveysView() : S.home === "press" ? pressView() : listView(); }
+    else { S.view = "list"; if (S.home === "surveys" && !surveysShown()) S.home = "jobs"; if (S.home === "press" && !modOn("press")) S.home = "jobs"; if (S.home === "pipes" && !modOn("pipes")) S.home = "jobs"; app.innerHTML = S.home === "orders" ? ordersView() : S.home === "surveys" ? surveysView() : S.home === "press" ? pressView() : S.home === "pipes" ? pipesHomeView() : listView(); }
     setSave(S.saveState);
     hydratePhotos();
     if (S.keepScroll) window.scrollTo(0, y);
@@ -1661,13 +1728,19 @@ details summary { cursor: pointer; padding: 4px 0; }
     const showOrders = modOn("orders") || waiting;
     if (!showOrders && S.home === "orders") S.home = "jobs";
     const nb = (attrs, icon, label, cur, c) => `<button class="nb" ${attrs}${cur ? ' aria-current="page"' : ""}>${icon}<span>${label}</span>${c ? `<span class="c">${c}</span>` : ""}</button>`;
-    // Pressmål sits on the right, or on the left when Befaring also takes room on the right.
-    const pressNb = modOn("press") ? nb('data-a="home" data-v="press"', ICONS.press, "Pressmål", S.view === "list" && S.home === "press") : "", pressLeft = surveysShown();
+    // The buttons are split evenly on both sides of the round button.
+    const items = [nb('data-a="home" data-v="jobs"', ICONS.jobs, "Jobber", S.view === "list" && S.home === "jobs")];
+    if (showOrders) items.push(nb('data-a="home" data-v="orders"', ICONS.orders, "Bestill", S.view === "list" && S.home === "orders", waiting));
+    if (modOn("press")) items.push(nb('data-a="home" data-v="press"', ICONS.press, "Pressmål", S.view === "list" && S.home === "press"));
+    if (modOn("pipes")) items.push(nb('data-a="home" data-v="pipes"', ICONS.pipes, "Rør", (S.view === "list" && S.home === "pipes") || S.view === "pipe"));
+    if (surveysShown()) items.push(nb('data-a="home" data-v="surveys"', ICONS.befaring, "Befaring", S.view === "list" && S.home === "surveys"));
+    items.push(nb('data-a="settings"', ICONS.gear, "Innstillinger", S.view === "settings" || S.view === "team"));
+    const cut = Math.ceil(items.length / 2);
     return `<nav class="bnav" aria-label="Hovedmeny"><div class="bnav-in">
-      <div class="side">${nb('data-a="home" data-v="jobs"', ICONS.jobs, "Jobber", S.view === "list" && S.home === "jobs")}${showOrders ? nb('data-a="home" data-v="orders"', ICONS.orders, "Bestill", S.view === "list" && S.home === "orders", waiting) : ""}${pressLeft ? pressNb : ""}</div>
+      <div class="side">${items.slice(0, cut).join("")}</div>
       <div class="gap"></div>
-      <div class="side">${pressLeft ? "" : pressNb}${surveysShown() ? nb('data-a="home" data-v="surveys"', ICONS.befaring, "Befaring", S.view === "list" && S.home === "surveys") : ""}${nb('data-a="settings"', ICONS.gear, "Innstillinger", S.view === "settings" || S.view === "team")}</div>
-      <button class="fab" data-a="new" aria-label="${S.view === "list" && S.home === "surveys" ? "Ny befaring" : "Ny jobb"}">${ICONS.plus}</button></div></nav>`;
+      <div class="side">${items.slice(cut).join("")}</div>
+      <button class="fab" data-a="new" aria-label="${S.view === "list" && S.home === "surveys" ? "Ny befaring" : S.view === "list" && S.home === "pipes" ? "Nytt rør" : "Ny jobb"}">${ICONS.plus}</button></div></nav>`;
   }
   // ---------- Befaring: survey before a pipe job ----------
   const BF_DEFAULT = { kapp: 15, svinn: 10, usable: 5.5 };
@@ -1687,6 +1760,347 @@ details summary { cursor: pointer; padding: 4px 0; }
   const mySurveys = () => Object.values(S.surveys).filter((v) => v && v.type === "survey" && ownerOf(v) === myId());
   // Follows the setting only: turning Befaring off hides it even when surveys are saved (they are kept and come back when it is turned on).
   const surveysShown = () => modOn("befaring");
+  /* RORBOYING-BEREGNING START — pure functions, no app state. test-rorboying.html runs the test cases against this block. */
+  const BEND = (() => {
+    // Accepts 12,5 and 12.5. Empty or anything else gives NaN.
+    const toNum = (v) => {
+      if (typeof v === "number") return v;
+      const s = String(v == null ? "" : v).trim().replace(/\s+/g, "").replace(",", ".");
+      return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
+    };
+    const rad = (deg) => (deg * Math.PI) / 180;
+    // A length measured at a bend to the outside (o) or inside (i) of the pipe, converted to the centre line.
+    const refAdj = (ref, D, deg) => (ref === "o" ? -1 : ref === "i" ? 1 : 0) * (D / 2) * Math.tan(rad(deg) / 2);
+    // p: { D, R, segs: [{ len, a, b }], bends: [{ ang }], insA, insB, cal90, maxAng, minStraight }
+    //   segs run from end A to end B, one more than bends. a/b = where the length is measured to at the bend before/after it:
+    //   "c" centre (default), "o" outside, "i" inside. cal90 = deduction measured in a 90° test bend (empty = none).
+    // Returns { ok, errors: [{ f, msg }], warns, L, T, k, straight, marks, cut }. Field keys: D, R, insA, insB, len<i>, ang<i>.
+    function calc(p) {
+      const errors = [], warns = [];
+      const err = (f, msg) => errors.push({ f, msg });
+      const opt = (v) => (v === "" || v == null ? 0 : toNum(v));
+      const D = toNum(p.D), R = toNum(p.R), insA = opt(p.insA), insB = opt(p.insB);
+      if (!(D > 0)) err("D", "Velg rørdiameter");
+      if (!(R > 0)) err("R", "Skriv inn senterradius");
+      if (!(insA >= 0)) err("insA", "Ugyldig innstikk");
+      if (!(insB >= 0)) err("insB", "Ugyldig innstikk");
+      const segs = p.segs || [], bends = p.bends || [];
+      if (segs.length !== bends.length + 1) err("segs", "Det må være ett strekk mer enn antall bøyer");
+      const deg = bends.map((b, i) => { const v = toNum(b.ang); if (!(v > 0 && v < 180)) err("ang" + i, "Vinkel må være over 0 og under 180°"); return v; });
+      const raw = segs.map((s, i) => { const v = toNum(s.len); if (!(v > 0)) err("len" + i, "Skriv inn lengden"); return v; });
+      if (errors.length) return { ok: false, errors, warns };
+      const L = raw.map((v, i) => v + (i > 0 ? refAdj(segs[i].a, D, deg[i - 1]) : 0) + (i < bends.length ? refAdj(segs[i].b, D, deg[i]) : 0));
+      L[0] += insA; L[L.length - 1] += insB;
+      const cal = p.cal90 === "" || p.cal90 == null ? NaN : toNum(p.cal90);
+      const T = deg.map((d) => R * Math.tan(rad(d) / 2));
+      const corr = deg.map((d) => (isFinite(cal) ? (cal - 0.2146 * R) * (d / 90) : 0));
+      const k = deg.map((d, i) => T[i] - (R * rad(d)) / 2 + corr[i]);
+      // Straight between bends: the first and last only lose one T.
+      const straight = L.map((l, i) => l - (i > 0 ? T[i - 1] : 0) - (i < T.length ? T[i] : 0));
+      straight.forEach((s, i) => { if (s < 0) err("len" + i, `Strekk ${i + 1} er ${Math.round(-s)} mm for kort for radien`); });
+      const maxA = toNum(p.maxAng);
+      deg.forEach((d, i) => { if (maxA > 0 && d > maxA) warns.push({ f: "ang" + i, msg: `Bøy ${i + 1}: ${String(d).replace(".", ",")}° er over maks ${maxA}° for bakken` }); });
+      const minS = toNum(p.minStraight);
+      if (minS > 0) straight.forEach((s, i) => { if (s >= 0 && s < minS) warns.push({ f: "len" + i, msg: `Strekk ${i + 1}: rett del er ${Math.round(s)} mm, bakken trenger minst ${String(minS).replace(".", ",")} mm ved rullene` }); });
+      if (errors.length) return { ok: false, errors, warns };
+      const marks = [];
+      let sumL = 0, sumK = 0;
+      for (let n = 0; n < bends.length; n++) { sumL += L[n]; marks.push(sumL - 2 * sumK - k[n]); sumK += k[n]; }
+      const cut = L.reduce((a, b) => a + b, 0) - 2 * k.reduce((a, b) => a + b, 0);
+      return { ok: true, errors, warns, D, R, insA, insB, deg, L, T, k, corr, straight, marks, cut };
+    }
+    return { calc, toNum, refAdj };
+  })();
+  /* RORBOYING-BEREGNING SLUTT */
+  // ---------- Rørbøying: bending hydraulic pipes ----------
+  // A pipe is a row in job.pipes, or in the user's own pipe box (doc "rr-<user id>", kept with the surveys so it syncs the
+  // same way). Row: { rid, name, qty, mach, od, wall, mat, r (radius override), insA, insB,
+  //   segs: [{ len, a, b }] from end A to B, bends: [{ ang, dir: "H"|"V", rot, done }] } — rot is room for bends in several planes later.
+  // Machines, dies and test-bend results are per user, in the settings.
+  const BEND_MACHINES = [{
+    id: "cms42", name: "OP CMS42", maxWall: "4",
+    dies: [[6, "15", 170], [8, "16,5", 170], [10, "27,5", 170], [12, "32,5", 170], [14, "46", 170], [15, "46", 170], [16, "48", 170], [18, "48", 170], [20, "66", 160], [22, "66", 160],
+      [25, "81,5", 160], [28, "81", 160], [30, "98,5", 150], [32, "101", 150], [35, "125,5", 120], [38, "116", 120], [42, "126", 120]]
+      .map(([od, r, max]) => ({ od: String(od), r, max: String(max), minStr: "", wallWarn: od === 42 ? "3" : "" }))
+  }];
+  const PIPE_MATS = ["Stål", "Rustfritt"];
+  const PIPE_REFS = [["c", "til senter"], ["o", "til utside"], ["i", "til innside"]];
+  const bendMachines = () => (Array.isArray(S.settings.bendMachines) && S.settings.bendMachines.length ? S.settings.bendMachines : BEND_MACHINES);
+  function editMachines() { if (!Array.isArray(S.settings.bendMachines) || !S.settings.bendMachines.length) S.settings.bendMachines = clone(BEND_MACHINES); return S.settings.bendMachines; }
+  const machineOf = (p) => bendMachines().find((m) => m.id === p.mach) || bendMachines()[0];
+  const dieOf = (p) => { const m = machineOf(p); return (m && (m.dies || []).find((d) => BEND.toNum(d.od) === BEND.toNum(p.od))) || null; };
+  const pipeR = (p) => (String(p.r || "").trim() ? p.r : (dieOf(p) || {}).r || "");
+  const numKey = (v) => { const n = BEND.toNum(v); return isFinite(n) ? String(n) : String(v || "").trim().toLowerCase(); };
+  // Test bends are stored per machine, Ø, wall, material and radius.
+  const calKey = (p) => [(machineOf(p) || {}).id, p.od, p.wall, p.mat, pipeR(p)].map(numKey).join("|");
+  const calOf = (p) => (S.settings.bendCal || {})[calKey(p)] || null;
+  const fmm = (v, d) => nf(v, d || 0);
+  const pipeTitle = (p) => p.name || "Rør uten navn";
+  const pipeSpec = (p) => [`Ø${p.od || "?"}${p.wall ? "×" + p.wall : ""}`, p.mat, `${qtyStr(p.qty || 1)} stk`, `${(p.bends || []).length} ${(p.bends || []).length === 1 ? "bøy" : "bøyer"}`].filter(Boolean).join(" · ");
+
+  // Calculation for a pipe, with the checks that belong to the machine (wall thickness, number of pipes) added.
+  function pipeCalc(p) {
+    const d = dieOf(p), c = calOf(p), m = machineOf(p);
+    const r = BEND.calc({ D: p.od, R: pipeR(p), segs: p.segs, bends: p.bends, insA: p.insA, insB: p.insB, cal90: c && c.f != null ? c.f : "", maxAng: d ? d.max : "", minStraight: d ? d.minStr : "" });
+    const wall = BEND.toNum(p.wall), extra = [], warns = r.warns.slice();
+    if (!(wall > 0)) extra.push({ f: "wall", msg: "Skriv inn veggtykkelse" });
+    else if (m && BEND.toNum(m.maxWall) > 0 && wall > BEND.toNum(m.maxWall)) extra.push({ f: "wall", msg: `Maks veggtykkelse for ${m.name} er ${m.maxWall} mm` });
+    else if (d && BEND.toNum(d.wallWarn) > 0 && wall > BEND.toNum(d.wallWarn)) warns.push({ f: "wall", msg: `Sjekk med OP først: Ø${d.od} med over ${d.wallWarn} mm vegg.` });
+    const q = BEND.toNum(p.qty || 1);
+    if (!(q >= 1 && q % 1 === 0)) extra.push({ f: "qty", msg: "Antall må være et helt tall" });
+    if (!d && !String(p.r || "").trim()) extra.push({ f: "R", msg: "Bakken finnes ikke for denne maskinen. Skriv inn radius." });
+    const errors = r.errors.concat(extra);
+    return Object.assign({}, r, { ok: r.ok && !extra.length, errors, warns, cal: c && c.f != null ? c : null, die: d, machine: m });
+  }
+
+  // ----- storage -----
+  const pipeBoxId = () => "rr-" + (myId() || "lokal");
+  function ensurePipeBox() { const id = pipeBoxId(); if (!S.surveys[id]) S.surveys[id] = { type: "pipes", id, pipes: [], created: Date.now(), updated: Date.now() }; return S.surveys[id]; }
+  const pipeDoc = (id) => (id ? storeOf(id)[id] : null);
+  const pipeAt = (loc) => { const d = loc && pipeDoc(loc.doc); return (d && (d.pipes || []).find((r) => ridOf(r) === loc.rid)) || null; };
+  function pipeNew(docId) {
+    const doc = String(docId).startsWith("rr-") ? ensurePipeBox() : pipeDoc(docId);
+    if (!doc) return;
+    const last = S.lastPipe || {};
+    const p = { rid: newRid(), name: "", qty: "1", mach: last.mach || (bendMachines()[0] || {}).id || "", od: last.od || "16", wall: last.wall || "", mat: last.mat || "Stål", r: "", insA: "0", insB: "0",
+      segs: [{ len: "", a: "c", b: "c" }, { len: "", a: "c", b: "c" }], bends: [{ ang: "90", dir: "H", rot: 0, done: false }], created: Date.now() };
+    doc.pipes = (doc.pipes || []).concat([p]);
+    touch(doc.id);
+    pipeOpen(doc.id, p.rid);
+  }
+  function pipeOpen(docId, rid) {
+    S.pback = S.view === "job" ? { view: "job", jobId: S.jobId, tab: S.tab } : { view: "list", home: S.home };
+    S.view = "pipe"; S.ploc = { doc: docId, rid }; S.armed = null; render(); window.scrollTo(0, 0);
+  }
+  function pipeBack() {
+    const b = S.pback || { view: "list", home: "pipes" };
+    S.ploc = null;
+    if (b.view === "job" && S.jobs[b.jobId]) { S.view = "job"; S.jobId = b.jobId; S.tab = b.tab || "pipes"; } else { S.view = "list"; S.home = b.home || "pipes"; }
+    render(); window.scrollTo(0, 0);
+  }
+  // Move a pipe to a job, or to the user's own pipes ("rr-…").
+  function pipeMove(toId) {
+    const loc = S.ploc, from = pipeDoc(loc.doc), p = pipeAt(loc);
+    if (!p || toId === loc.doc) return;
+    const to = String(toId).startsWith("rr-") ? ensurePipeBox() : pipeDoc(toId);
+    if (!to) return;
+    from.pipes = from.pipes.filter((r) => ridOf(r) !== loc.rid);
+    to.pipes = (to.pipes || []).concat([p]);
+    touch(from.id); touch(to.id);
+    S.ploc = { doc: to.id, rid: loc.rid };
+    if (S.pback && S.pback.view === "job") S.pback = { view: "job", jobId: to.id, tab: "pipes" };
+    toast(String(toId).startsWith("rr-") ? "Røret er flyttet til Rør uten jobb" : "Røret er flyttet til " + (to.kunde || "jobben"));
+  }
+
+  // ----- lists -----
+  function pipeCard(docId, p) {
+    const r = pipeCalc(p), n = (p.bends || []).length, done = (p.bends || []).filter((b) => b.done).length;
+    return `<button class="pcard" data-a="popen" data-doc="${esc(docId)}" data-rid="${esc(ridOf(p))}"><span class="grow"><b>${esc(pipeTitle(p))}</b><span class="d">${esc(pipeSpec(p))}</span></span>
+      <span class="pcut">${r.ok ? fmm(r.cut) + " mm" : "–"}<small>${done}/${n} bøyd</small></span></button>`;
+  }
+  function pipesHomeView() {
+    const box = S.surveys[pipeBoxId()], own = (box && box.pipes) || [];
+    const onJobs = myJobs().filter((j) => j.status !== "sendt" && (j.pipes || []).length);
+    const body = (own.length ? `<section class="panel"><span class="label">Rør uten jobb</span><div class="plist">${own.slice().reverse().map((p) => pipeCard(box.id, p)).join("")}</div></section>`
+      : `<div class="empty"><h2>Ingen rør uten jobb</h2><p>Trykk på den runde knappen for å legge inn et rør. Rør til en jobb legger du inn under fanen «Rør» i jobben.</p></div>`)
+      + onJobs.map((j) => `<section class="panel"><span class="label">${esc([j.kunde || "Jobb", j.beskrivelse].filter(Boolean).join(" · "))}</span><div class="plist">${j.pipes.slice().reverse().map((p) => pipeCard(j.id, p)).join("")}</div></section>`).join("");
+    return homeHeader("Rørbøying", false) + `<main class="with-bnav">${body}</main>` + bottomNav();
+  }
+  function pipesTab(j) {
+    const list = j.pipes || [];
+    return `<section class="panel"><div class="row"><h2 class="grow">Rør</h2><button class="btn primary" data-a="pnew" data-doc="${esc(j.id)}">+ Nytt rør</button></div>
+      ${list.length ? `<div class="plist">${list.slice().reverse().map((p) => pipeCard(j.id, p)).join("")}</div>` : `<p class="hint">Ingen rør på denne jobben ennå. Rørene tas med i rapporten med dimensjon, antall og kapplengde.</p>`}</section>`;
+  }
+
+  // ----- the pipe -----
+  function pipeView() {
+    const p = pipeAt(S.ploc), r = pipeCalc(p), m = machineOf(p), d = dieOf(p);
+    const E = {}; for (const e of r.errors) if (!E[e.f]) E[e.f] = e.msg;
+    const W = {}; for (const w of r.warns) if (!W[w.f]) W[w.f] = w.msg;
+    const errEl = (k) => `<small class="err" id="pe-${k}">${esc(E[k] || "")}</small><small class="wrn" id="pw-${k}">${esc(E[k] ? "" : W[k] || "")}</small>`;
+    const fld = (k, label, ctl, w) => `<div class="fld w${w || 2}${E[k] ? " bad" : ""}" id="pf-${k}"><label for="pi-${k}">${label}</label>${ctl}${errEl(k)}</div>`;
+    const inp = (k, val, num, ph, key) => `<input id="pi-${key || k}" data-pf="${k}" ${num ? 'inputmode="decimal" autocomplete="off"' : ""} type="text" value="${esc(val == null ? "" : val)}" placeholder="${esc(ph || "")}">`;
+    const sel = (k, val, opts) => `<select id="pi-${k}" data-pf="${k}">${opts.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+    const ods = ((m && m.dies) || []).map((x) => x.od);
+    if (p.od && !ods.some((o) => BEND.toNum(o) === BEND.toNum(p.od))) ods.push(p.od);
+    ods.sort((a, b) => BEND.toNum(a) - BEND.toNum(b));
+    const refSel = (i, side, val) => `<select data-ps="${i}:${side}" aria-label="Målt ${side === "a" ? "fra" : "til"} bøy ${side === "a" ? i : i + 1}">${PIPE_REFS.map(([v, l]) => `<option value="${v}"${(val || "c") === v ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+    const segs = p.segs || [], bends = p.bends || [];
+    let seq = "";
+    segs.forEach((s, i) => {
+      const k = "len" + i, last = i === segs.length - 1;
+      seq += `<div class="pseg${E[k] ? " bad" : ""}" id="pf-${k}"><div class="ptitle">Strekk ${i + 1} <span class="d">${i === 0 ? "fra ende A" : "fra bøy " + i}${last ? " til ende B" : " til bøy " + (i + 1)}</span></div>
+        <div class="prow"><input id="pi-${k}" data-ps="${i}:len" inputmode="decimal" autocomplete="off" type="text" value="${esc(s.len || "")}" placeholder="mm" aria-label="Lengde strekk ${i + 1} i mm"><span class="punit">mm</span></div>
+        ${i > 0 || !last ? `<div class="prow refs">${i > 0 ? `<label>Ved bøy ${i}: ${refSel(i, "a", s.a)}</label>` : ""}${!last ? `<label>Ved bøy ${i + 1}: ${refSel(i, "b", s.b)}</label>` : ""}</div>` : ""}${errEl(k)}</div>`;
+      if (i < bends.length) {
+        const b = bends[i], ka = "ang" + i;
+        seq += `<div class="pbend${E[ka] ? " bad" : ""}" id="pf-${ka}"><div class="ptitle"><span class="pno">${i + 1}</span> Bøy ${i + 1}${bends.length > 1 ? `<button class="btn sm ghost" data-a="pdelbend" data-i="${i}" aria-label="Fjern bøy ${i + 1}">Fjern</button>` : ""}</div>
+          <div class="prow"><input id="pi-${ka}" data-pb="${i}:ang" inputmode="decimal" autocomplete="off" type="text" value="${esc(b.ang || "")}" placeholder="grader" aria-label="Vinkel bøy ${i + 1}"><span class="punit">°</span>
+          <span class="seg pdir" role="group" aria-label="Retning bøy ${i + 1}"><button data-a="pdir" data-i="${i}" data-v="H" aria-pressed="${b.dir !== "V"}">Høyre</button><button data-a="pdir" data-i="${i}" data-v="V" aria-pressed="${b.dir === "V"}">Venstre</button></span></div>${errEl(ka)}</div>`;
+      }
+    });
+    const c = r.cal, rSrc = String(p.r || "").trim() ? "overstyrt" : d ? "fra bakken" : "";
+    const moveOpts = [[pipeBoxId(), "Rør uten jobb"]].concat(myJobs().filter((j) => j.status !== "sendt" || j.id === S.ploc.doc).map((j) => [j.id, [j.kunde || "Jobb", j.beskrivelse].filter(Boolean).join(" · ")]));
+    const stroke = (c0) => [30, 45, 60, 90].map((a) => `<div class="fld w1"><label for="pi-st${a}">${a}°</label><input id="pi-st${a}" data-pstroke="${a}" inputmode="decimal" autocomplete="off" type="text" value="${esc(((c0 || {}).stroke || {})[a] || "")}" placeholder="mm"></div>`).join("");
+    const calRec = calOf(p);
+    return header(pipeTitle(p), [m && m.name, (pipeDoc(S.ploc.doc) || {}).kunde].filter(Boolean).join(" · "), `<button class="iconbtn" data-a="pback" aria-label="Tilbake">${ICONS.back}<span>Tilbake</span></button>`) + `<main class="pform">
+      <section class="panel"><h2>Rør</h2><div class="form">
+        ${fld("name", "Navn på røret", inp("name", p.name, false, "F.eks. Trykkrør sylinder 1"), 3)}
+        ${fld("qty", "Antall like", inp("qty", p.qty, true, "1"), 1)}
+        ${fld("mach", "Maskin", sel("mach", (m || {}).id, bendMachines().map((x) => [x.id, x.name || "Maskin"])), 2)}
+        ${fld("D", "Rør Ø (mm)", sel("od", p.od, ods.map((o) => [o, "Ø" + o])), 2)}
+        ${fld("wall", "Veggtykkelse (mm)", inp("wall", p.wall, true, "F.eks. 1,5"), 2)}
+        ${fld("mat", "Materiale", sel("mat", p.mat || "Stål", PIPE_MATS.map((x) => [x, x])), 2)}
+        ${fld("R", `Senterradius (mm) <span class="d" id="pr-src">${esc(rSrc)}</span>`, inp("r", p.r, true, d ? d.r : "mm", "R"), 2)}
+        ${fld("maks", "Maks vinkel", `<div class="pstatic">${d ? esc(d.max) + "°" : "–"}</div>`, 2)}
+        ${fld("insA", "Innstikk ende A (mm)", inp("insA", p.insA, true, "0"), 2)}
+        ${fld("insB", "Innstikk ende B (mm)", inp("insB", p.insB, true, "0"), 2)}
+      </div></section>
+      <section class="panel"><h2>Strekk og bøyer</h2><p class="hint">Fra ende A til ende B. Mål til senter er standard. Er et mål tatt til utsiden eller innsiden av røret ved en bøy, velger du det under målet.</p>
+        <div class="pseq">${seq}</div><div><button class="btn" data-a="paddbend">+ Legg til bøy</button></div></section>
+      <div id="pipe-out">${pipeOut(p, r)}</div>
+      <section class="panel"><details${S.pcalOpen ? " open" : ""} id="pcal"><summary><h2 style="display:inline">Prøvebøy</h2> <span class="pbadge${calRec && calRec.f != null ? " cal" : ""}">${calRec && calRec.f != null ? "Lagret: fratrekk " + fmm(calRec.f, 1) + " mm" : "Ingen lagret"}</span></summary>
+        <p class="hint">Gjelder ${esc([(m || {}).name, "Ø" + p.od, p.wall && p.wall + " mm vegg", p.mat, "R" + pipeR(p)].filter(Boolean).join(" · "))}. Lagres hos deg og brukes automatisk neste gang.</p>
+        <ol class="psteps"><li>Sett strek 200 mm fra enden, og legg den i senter på bakken.</li><li>Bøy 90°.</li><li>Mål fra samme ende til senterlinjen på det andre benet.</li><li>Skriv inn målet. Appen regner fratrekk = målt − 200.</li></ol>
+        <div class="form">${fld("calm", "Målt (mm)", `<input id="pi-calm" inputmode="decimal" autocomplete="off" type="text" value="" placeholder="${calRec && calRec.m ? esc(calRec.m) : "F.eks. 212"}">`, 2)}
+        <div class="fld w2"><label>&nbsp;</label><button class="btn primary" data-a="pcalsave">Lagre prøvebøy</button></div></div>
+        ${calRec && calRec.f != null ? `<p class="hint">Målt ${esc(calRec.m || "")} mm${calRec.date ? " den " + esc(fmtDate(calRec.date)) : ""}. <button class="linkbtn" data-a="pcaldel">Slett prøvebøyen</button></p>` : ""}
+        <p class="label">Notat: slaglengde på sylinderen (valgfritt)</p><div class="form">${stroke(calRec)}</div>
+        <p class="hint">Korreksjonen fra prøvebøyen gjelder 90°. For andre vinkler regnes den om i forhold til vinkelen, og det er et anslag.</p></details></section>
+      <section class="panel"><h2>Lagring</h2><div class="form"><div class="fld w4"><label for="pi-move">Ligger på</label><select id="pi-move" data-pmove="1">${moveOpts.map(([v, l]) => `<option value="${esc(v)}"${v === S.ploc.doc ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div></div>
+        <div class="row"><button class="btn" data-a="pcopy">Kopier røret</button><button class="btn danger ${S.armed === "pdel" ? "armed" : ""}" data-a="pdel">${S.armed === "pdel" ? "Trykk igjen for å slette" : "Slett røret"}</button></div></section>
+    </main>`;
+  }
+  // Results, drawings and the bend list. Re-drawn while typing; nothing old is shown while a field is wrong.
+  function pipeOut(p, r) {
+    const W = r.warns.map((w) => `<div class="pwarn">${esc(w.msg)}</div>`);
+    if (!r.ok) return `<section class="panel"><div class="perr">Rett opp feltene som er merket med rødt, så kommer merkene og kapplengden.</div>${r.errors.filter((e) => e.f === "segs").map((e) => `<div class="perr">${esc(e.msg)}</div>`).join("")}${W.join("")}</section>`;
+    const d = r.die, q = BEND.toNum(p.qty || 1), c = r.cal;
+    if (d && !(BEND.toNum(d.minStr) > 0)) W.push(`<div class="pwarn soft">Sjekk at røret når forbi rullene. Minste rette strekk er ikke lagt inn for denne bakken (Innstillinger).</div>`);
+    const strokeOf = (deg) => { const s = (calOf(p) || {}).stroke || {}; return s[Math.round(deg)] ? `slag ${s[Math.round(deg)]} mm` : ""; };
+    const bends = p.bends || [];
+    return `<section class="panel"><div class="row"><h2 class="grow">Resultat</h2><span class="pbadge${c ? " cal" : ""}">${c ? "Fra prøvebøy" : "Beregnet"}</span></div>
+      <div class="pbig"><div class="pnum"><div class="k">Kapplengde</div><div class="v">${fmm(r.cut)} mm</div>${q > 1 ? `<div class="d">${q} stk · ${fmm(r.cut * q)} mm totalt</div>` : ""}</div>
+        <div class="pnum"><div class="k">Merker fra ende A</div>${r.marks.map((mk, i) => `<div class="pmark"><span class="pno">${i + 1}</span>${fmm(mk)} mm</div>`).join("")}</div></div>
+      ${W.join("")}
+      <div class="pnote">Bøy til litt under vinkelen, slipp trykket, mål og juster.</div>
+      <span class="label">Rett rør med merker</span>${pipeStraightSvg(p, r)}
+      <span class="label">Ferdig rør</span>${pipeShapeSvg(p, r)}
+      <span class="label">Bøyer</span><div class="pdlist">${bends.map((b, i) => `<label class="pdone${b.done ? " ok" : ""}"><input type="checkbox" data-pdone="${i}"${b.done ? " checked" : ""}><span class="pno">${i + 1}</span><span><b>${esc(String(b.ang).replace(".", ","))}° ${b.dir === "V" ? "venstre" : "høyre"}</b><span class="d"> · merke ${fmm(r.marks[i])} mm fra A${r.corr[i] ? "" : ""}${strokeOf(r.deg[i]) ? " · " + esc(strokeOf(r.deg[i])) : ""}</span></span></label>`).join("")}</div></section>`;
+  }
+  // The straight pipe, cut length to scale, with numbered marks measured from end A.
+  function pipeStraightSvg(p, r) {
+    const Wd = 340, pad = 18, x0 = pad, x1 = Wd - pad, s = (x1 - x0) / r.cut, y = 34;
+    let lastX = -99, row = 0;
+    const marks = r.marks.map((m, i) => {
+      const x = x0 + m * s; row = x - lastX < 46 ? 1 - row : 0; lastX = x;
+      const ty = row ? 92 : 74;
+      return `<line x1="${x}" y1="${y - 12}" x2="${x}" y2="${y + 22}" stroke="var(--brand)" stroke-width="2"/><circle cx="${x}" cy="${y - 20}" r="9" fill="var(--brand)"/><text x="${x}" y="${y - 16}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${i + 1}</text>
+        <text x="${x}" y="${ty}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${fmm(m)}</text>`;
+    }).join("");
+    const ins = (v, left) => v > 0 ? `<rect x="${left ? x0 : x1 - v * s}" y="${y}" width="${Math.max(1, v * s)}" height="10" fill="var(--muted)" opacity=".35"/>` : "";
+    return `<svg class="psvg" viewBox="0 0 ${Wd} 116" role="img" aria-label="Rett rør ${fmm(r.cut)} mm med ${r.marks.length} merker">
+      <rect x="${x0}" y="${y}" width="${x1 - x0}" height="10" rx="2" fill="none" stroke="var(--ink)" stroke-width="1.5"/>${ins(r.insA, true)}${ins(r.insB, false)}
+      <text x="${x0}" y="${y + 26}" font-size="12" font-weight="700" fill="var(--ink)">A</text><text x="${x1}" y="${y + 26}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink)">B</text>
+      ${marks}<text x="${Wd / 2}" y="110" text-anchor="middle" font-size="11" fill="var(--muted)">Kapplengde ${fmm(r.cut)} mm · merker målt fra A</text></svg>`;
+  }
+  // The finished pipe in one plane, to scale: pipe, centre line, the lengths as entered, bend numbers and angles, ends A and B.
+  function pipeShapeSvg(p, r) {
+    const n = r.deg.length, segs = p.segs || [], bends = p.bends || [];
+    const V = [[0, 0]], H = [];
+    let x = 0, y = 0, h = 0;
+    for (let i = 0; i < r.L.length; i++) {
+      H.push(h); x += r.L[i] * Math.cos(h); y += r.L[i] * Math.sin(h); V.push([x, y]);
+      if (i < n) h += (bends[i].dir === "V" ? -1 : 1) * (r.deg[i] * Math.PI) / 180;
+    }
+    const xs = V.map((v) => v[0]), ys = V.map((v) => v[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const Wd = 340, pad = 34, w = Math.max(maxX - minX, 1), hh = Math.max(maxY - minY, 1);
+    let s = (Wd - 2 * pad) / w; if (hh * s > 300) s = 300 / hh;
+    const Ht = Math.round(hh * s + 2 * pad), ox = (Wd - w * s) / 2;
+    const P = ([a, b]) => [ox + (a - minX) * s, pad + (b - minY) * s];
+    const f = (v) => Math.round(v * 10) / 10;
+    const pt = (v) => `${f(v[0])} ${f(v[1])}`;
+    const dir = (i) => [Math.cos(H[i]), Math.sin(H[i])];
+    let d = `M ${pt(P(V[0]))}`;
+    for (let j = 1; j <= n; j++) {
+      const T = r.T[j - 1], ui = dir(j - 1), uo = dir(j), vtx = V[j];
+      const pin = P([vtx[0] - T * ui[0], vtx[1] - T * ui[1]]), pout = P([vtx[0] + T * uo[0], vtx[1] + T * uo[1]]);
+      d += ` L ${pt(pin)} A ${f(r.R * s)} ${f(r.R * s)} 0 0 ${bends[j - 1].dir === "V" ? 0 : 1} ${pt(pout)}`;
+    }
+    d += ` L ${pt(P(V[V.length - 1]))}`;
+    const refTxt = { o: " utv", i: " inn" };
+    const dims = segs.map((sg, i) => {
+      const a = P(V[i]), b = P(V[i + 1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, u = dir(i), nx = u[1], ny = -u[0];
+      const tag = [sg.a && sg.a !== "c" && i > 0 ? refTxt[sg.a] : "", sg.b && sg.b !== "c" && i < n ? refTxt[sg.b] : ""].filter(Boolean)[0] || "";
+      return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="var(--brand)" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>
+        <text x="${f(mx + nx * 14)}" y="${f(my + ny * 14 + 4)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--brand)">${esc(String(sg.len).replace(".", ","))}${tag}</text>`;
+    }).join("");
+    const marks = r.deg.map((dg, i) => {
+      const [cx, cy] = P(V[i + 1]);
+      return `<circle cx="${f(cx)}" cy="${f(cy)}" r="9" fill="var(--brand)"/><text x="${f(cx)}" y="${f(cy + 4)}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${i + 1}</text>
+        <text x="${f(cx + 12)}" y="${f(cy - 10)}" font-size="11" fill="var(--ink)">${esc(String(dg).replace(".", ","))}° ${bends[i].dir === "V" ? "V" : "H"}</text>`;
+    }).join("");
+    const end = (i, label, back) => { const [cx, cy] = P(V[i]), u = dir(back ? H.length - 1 : 0), k = back ? 1 : -1; return `<text x="${f(cx + k * u[0] * 16)}" y="${f(cy + k * u[1] * 16 + 4)}" text-anchor="middle" font-size="13" font-weight="800" fill="var(--ink)">${label}</text>`; };
+    return `<svg class="psvg" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Tegning av ferdig rør med ${n} bøyer">
+      <path d="${d}" fill="none" stroke="var(--muted)" stroke-opacity=".35" stroke-width="${f(Math.max(3, r.D * s))}" stroke-linejoin="round"/>
+      <path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="10 3 2 3"/>
+      ${dims}${marks}${end(0, "A", false)}${end(V.length - 1, "B", true)}</svg>`;
+  }
+  // Update results and the field messages without redrawing the inputs (keeps focus and the keyboard up).
+  function pipeRefresh() {
+    const p = pipeAt(S.ploc); if (!p) return;
+    const r = pipeCalc(p), E = {}, W = {};
+    for (const e of r.errors) if (!E[e.f]) E[e.f] = e.msg;
+    for (const w of r.warns) if (!W[w.f]) W[w.f] = w.msg;
+    document.querySelectorAll("small.err[id^='pe-']").forEach((el) => { const k = el.id.slice(3); el.textContent = E[k] || ""; const box = $("#pf-" + k); if (box) box.classList.toggle("bad", !!E[k]); });
+    document.querySelectorAll("small.wrn[id^='pw-']").forEach((el) => { const k = el.id.slice(3); el.textContent = E[k] ? "" : W[k] || ""; });
+    const out = $("#pipe-out"); if (out) out.innerHTML = pipeOut(p, r);
+    const h1 = $(".top h1"); if (h1) h1.textContent = pipeTitle(p);
+  }
+  function pipeInput(t) {
+    const p = pipeAt(S.ploc); if (!p) return;
+    let redraw = false;
+    if (t.dataset.pf) {
+      const k = t.dataset.pf; p[k] = t.value;
+      if (k === "mach" || k === "od") { redraw = true; if (k === "mach") { const m = machineOf(p); if (m && !(m.dies || []).some((d) => BEND.toNum(d.od) === BEND.toNum(p.od)) && m.dies && m.dies[0]) p.od = m.dies[0].od; } }
+      if (k === "mat" || k === "wall" || k === "r") S.pcalStale = true;
+      S.lastPipe = { mach: p.mach, od: p.od, wall: p.wall, mat: p.mat };
+    } else if (t.dataset.ps) { const [i, f] = t.dataset.ps.split(":"); if (p.segs[i]) p.segs[i][f] = t.value; }
+    else if (t.dataset.pb) { const [i, f] = t.dataset.pb.split(":"); if (p.bends[i]) p.bends[i][f] = t.value; }
+    else if (t.dataset.pdone != null) { const b = p.bends[t.dataset.pdone]; if (b) b.done = t.checked; }
+    else if (t.dataset.pstroke) {
+      const key = calKey(p), all = S.settings.bendCal = S.settings.bendCal || {}, rec = all[key] = all[key] || {};
+      rec.stroke = rec.stroke || {}; rec.stroke[t.dataset.pstroke] = t.value; touch("settings");
+    }
+    touch(S.ploc.doc);
+    if (redraw) { S.keepScroll = true; render(); } else pipeRefresh();
+  }
+
+  // Machines and dies in Innstillinger.
+  function machinesPanel() {
+    const ms = bendMachines(), cals = Object.keys(S.settings.bendCal || {}).filter((k) => (S.settings.bendCal[k] || {}).f != null);
+    const cell = (mi, di, k, v, ph) => `<td><input data-bm="${mi}:${di}:${k}" inputmode="decimal" autocomplete="off" type="text" value="${esc(v || "")}" placeholder="${esc(ph || "")}" aria-label="${esc(k)}"></td>`;
+    return `<section class="panel"><h2>Rørbøying: maskiner og bakker</h2>
+      ${ms.map((m, mi) => `<div class="bm"><div class="form"><div class="fld w3"><label for="bm-${mi}-name">Maskin</label><input id="bm-${mi}-name" data-bm="${mi}::name" type="text" value="${esc(m.name || "")}"></div>
+        <div class="fld w1"><label for="bm-${mi}-wall">Maks vegg mm</label><input id="bm-${mi}-wall" data-bm="${mi}::maxWall" inputmode="decimal" type="text" value="${esc(m.maxWall || "")}"></div></div>
+        <table class="bmt"><thead><tr><th>Ø mm</th><th>Radius</th><th>Maks °</th><th>Min. rett</th><th></th></tr></thead><tbody>
+        ${(m.dies || []).map((d, di) => `<tr>${cell(mi, di, "od", d.od)}${cell(mi, di, "r", d.r)}${cell(mi, di, "max", d.max)}${cell(mi, di, "minStr", d.minStr, "–")}<td><button class="btn sm danger" data-a="bmdeldie" data-mi="${mi}" data-di="${di}" aria-label="Fjern bakke Ø${esc(d.od)}">×</button></td></tr>`).join("")}</tbody></table>
+        <div class="row"><button class="btn sm" data-a="bmadddie" data-mi="${mi}">+ Bakke</button>${ms.length > 1 ? `<button class="btn sm danger" data-a="bmdel" data-mi="${mi}">Slett maskinen</button>` : ""}</div></div>`).join("")}
+      <div class="row"><button class="btn" data-a="bmadd">+ Ny maskin</button>${Array.isArray(S.settings.bendMachines) ? `<button class="btn ghost" data-a="bmreset">Tilbakestill til OP CMS42</button>` : ""}</div>
+      <p class="hint">«Min. rett» er minste rette strekk ved rullene. Står det tomt, minner appen om å sjekke at røret når forbi rullene. Radius kan også overstyres på hvert rør.</p>
+      ${cals.length ? `<p class="label">Lagrede prøvebøyer</p><div class="plist">${cals.map((k) => { const [mid, od, wall, mat, rr] = k.split("|"), m = ms.find((x) => x.id === mid); return `<div class="pcal"><span class="grow">${esc([m ? m.name : mid, "Ø" + od, wall + " mm", mat.charAt(0).toUpperCase() + mat.slice(1), "R" + rr].join(" · ").replace(/(\d)\.(\d)/g, "$1,$2"))}</span><b>${fmm(S.settings.bendCal[k].f, 1)} mm</b><button class="btn sm danger" data-a="bmcaldel" data-k="${esc(k)}" aria-label="Slett prøvebøy">×</button></div>`; }).join("")}</div>` : ""}</section>`;
+  }
+  function machineInput(t) {
+    const [mi, di, k] = t.dataset.bm.split(":"), ms = editMachines(), m = ms[mi];
+    if (!m) return;
+    if (di === "") m[k] = t.value; else if (m.dies[di]) m.dies[di][k] = t.value;
+    touch("settings");
+  }
+  // Pipes in the job report: name, size, number and cut length.
+  function pipeReportRows(job) {
+    return (job.pipes || []).map((p) => { const r = pipeCalc(p); return { name: pipeTitle(p), dim: `Ø${p.od || "?"}${p.wall ? " × " + p.wall : ""} mm${p.mat ? " " + p.mat : ""}`, qty: qtyStr(p.qty || 1), cut: r.ok ? fmm(r.cut) + " mm" : "ikke ferdig utfylt", bends: (p.bends || []).length }; });
+  }
   // ---------- Pressmål: look up ferrules, crimp diameter and stripping for a hose ----------
   const PRESS_CAT = { MF: "MF (Manuli two piece)", ST: "ST (PH two piece)", SF: "Spiralfit", IL: "IL", ILI: "ILI", XL: "XL", "IL Plus": "IL Plus", ZO: "ZEC type O", ZTL: "ZEC type LT", ZM: "ZEC type M" };
   const pressNorm = (q) => String(q || "").toUpperCase().replace(/\s+/g, "").replace(/^(\d+)-(\d)$/, "$1-0$2");
@@ -2170,7 +2584,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   }
 
   function jobView(j) {
-    const counts = { hoses: (j.hoses || []).length, items: (j.items || []).length, hours: hourSums(j).tot ? fmtMin(hourSums(j).tot) : 0, orders: jobOrders(j.id).filter((o) => o.status !== "mottatt").length, notes: (j.photos || []).length, tests: (j.tests || []).length };
+    const counts = { pipes: (j.pipes || []).length, hoses: (j.hoses || []).length, items: (j.items || []).length, hours: hourSums(j).tot ? fmtMin(hourSums(j).tot) : 0, orders: jobOrders(j.id).filter((o) => o.status !== "mottatt").length, notes: (j.photos || []).length, tests: (j.tests || []).length };
     // The safety test tab is for those who test welding equipment: shown when turned on in Innstillinger, or when the job already has tests.
     const shown = TABS.filter(([k]) => modOn(k) || counts[k]);
     if (!shown.some(([k]) => k === S.tab)) S.tab = "info";
@@ -2180,6 +2594,7 @@ details summary { cursor: pointer; padding: 4px 0; }
     else if (S.tab === "notes") content = notesTab(j);
     else if (S.tab === "send") content = sendTab(j);
     else if (S.tab === "orders") content = ordersPanel(j.id);
+    else if (S.tab === "pipes") content = pipesTab(j);
     else content = modTab(j, S.tab);
     return header(j.kunde || "Ny jobb", [j.beskrivelse, j.sted].filter(Boolean).join(" · "), `<button class="iconbtn" data-a="back" aria-label="Tilbake til jobblisten">${ICONS.back}<span>Jobber</span></button>`, `<span class="hpill">${esc([STATUS[j.status || "aktiv"], JTYPES[j.jtype || "felt"]].join(" · "))}</span>`) + tabs + `<main>${content}</main>`;
   }
@@ -2492,6 +2907,7 @@ details summary { cursor: pointer; padding: 4px 0; }
       ${fieldHtml({ k: "bf_svinn", l: "Svinn på deler (%)", w: 2, num: true, ph: "10" }, S.settings.bf_svinn, "set-")}
       ${fieldHtml({ k: "bf_usable", l: "Brukbar lengde per rør (m)", w: 4, num: true, ph: "5,5" }, S.settings.bf_usable, "set-")}</div>
       <p class="hint">Standard for nye befaringer. Tallene kan også justeres inne i hver befaring. Står et felt tomt, brukes tallet som vises i det.</p></section>` : ""}
+      ${modOn("pipes") ? machinesPanel() : ""}
       <section class="panel"><h2>Moduler</h2>
       <p class="hint">Velg hva du vil se i appen. Jobb og Rapport er alltid med i jobbene. En fane du har slått av vises likevel i en jobb der noe allerede er registrert, for eksempel en jobb du har fått tildelt. Befaring ligger i menyen nederst og blir stående så lenge du har befaringer.</p>
       <div class="modlist">${MOD_TOGGLES.map(([k, l, d]) => `<label class="row" for="set-${modKey(k)}" style="gap:8px"><input type="checkbox" id="set-${modKey(k)}" name="${modKey(k)}"${modOn(k) ? " checked" : ""}> <span><b>${esc(l)}</b> <span class="d">· ${esc(d)}</span></span></label>`).join("")}</div></section>
@@ -2581,14 +2997,14 @@ details summary { cursor: pointer; padding: 4px 0; }
     const b = e.target.closest("[data-a]");
     if (!b) return;
     const a = b.dataset.a, j = curDoc();
-    if (a !== "deljob" && a !== "leavejob" && a !== "delsurvey" && a !== "delrow" && a !== "odel" && a !== "delphoto" && S.armed) { S.armed = null; }
+    if (a !== "deljob" && a !== "leavejob" && a !== "delsurvey" && a !== "pdel" && a !== "delrow" && a !== "odel" && a !== "delphoto" && S.armed) { S.armed = null; }
     switch (a) {
       case "update": applyUpdate(); break;
       case "signup": authAction("signup"); break;
       case "forgot": authAction("forgot"); break;
       case "logout": logout(); break;
       case "syncnow": await syncNow(); S.keepScroll = true; render(); break;
-      case "new": if (S.view === "list" && S.home === "surveys") { newSurvey(); break; } S.home = "jobs"; newJob(false); break;
+      case "new": if (S.view === "list" && S.home === "surveys") { newSurvey(); break; } if (S.view === "list" && S.home === "pipes") { pipeNew(pipeBoxId()); break; } S.home = "jobs"; newJob(false); break;
       case "opensurvey": if (!S.surveys[b.dataset.id]) break; S.view = "survey"; S.sid = b.dataset.id; S.jobId = null; S.tab = "oversikt"; S.edit = null; render(); window.scrollTo(0, 0); break;
       case "bfilter": S.bfilter = b.dataset.v; render(); break;
       case "chk": {
@@ -2615,6 +3031,44 @@ details summary { cursor: pointer; padding: 4px 0; }
       case "back": S.view = S.view === "job" && S.backTo === "team" ? "team" : "list"; S.backTo = ""; S.jobId = null; S.sid = null; S.edit = null; render(); window.scrollTo(0, 0); break;
       case "settings": S.view = "settings"; render(); break;
       case "pq": { S.pq = b.dataset.v; const i = $("#pq"); if (i) i.value = S.pq; const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq); window.scrollTo(0, 0); break; }
+      case "pnew": pipeNew(b.dataset.doc); break;
+      case "popen": pipeOpen(b.dataset.doc, b.dataset.rid); break;
+      case "pback": pipeBack(); break;
+      case "pdir": case "paddbend": case "pdelbend": case "pcopy": case "pdel": case "pcalsave": case "pcaldel": {
+        const p = pipeAt(S.ploc); if (!p) break;
+        const i = Number(b.dataset.i);
+        if (a === "pdir") { p.bends[i].dir = b.dataset.v; }
+        else if (a === "paddbend") { p.bends.push({ ang: "90", dir: "H", rot: 0, done: false }); p.segs.push({ len: "", a: "c", b: "c" }); }
+        else if (a === "pdelbend") { p.bends.splice(i, 1); p.segs.splice(i + 1, 1); }
+        else if (a === "pcopy") {
+          const doc = pipeDoc(S.ploc.doc), c = clone(p);
+          c.rid = newRid(); c.name = (p.name || "Rør") + " (kopi)"; c.created = Date.now(); c.bends.forEach((x) => { x.done = false; });
+          doc.pipes.push(c); touch(doc.id); S.ploc = { doc: doc.id, rid: c.rid }; toast("Kopien er lagret"); render(); window.scrollTo(0, 0); break;
+        } else if (a === "pdel") {
+          if (S.armed !== "pdel") { S.armed = "pdel"; S.keepScroll = true; render(); return; }
+          S.armed = null; const doc = pipeDoc(S.ploc.doc); doc.pipes = doc.pipes.filter((r) => ridOf(r) !== S.ploc.rid); touch(doc.id); toast("Røret er slettet"); pipeBack(); break;
+        } else if (a === "pcalsave") {
+          const raw = ($("#pi-calm") || {}).value || "", m = BEND.toNum(raw);
+          if (!(m > 0)) { toast("Skriv inn målet fra prøvebøyen"); const el = $("#pi-calm"); if (el) el.focus(); break; }
+          const all = S.settings.bendCal = S.settings.bendCal || {}, rec = all[calKey(p)] = all[calKey(p)] || {};
+          rec.f = m - 200; rec.m = raw.trim(); rec.date = today(); touch("settings"); S.pcalOpen = true;
+          toast("Prøvebøy lagret: fratrekk " + nf(rec.f, 1) + " mm");
+        } else if (a === "pcaldel") { const rec = (S.settings.bendCal || {})[calKey(p)]; if (rec) { delete rec.f; delete rec.m; delete rec.date; touch("settings"); } }
+        if (a !== "pcalsave" && a !== "pcaldel") touch(S.ploc.doc);
+        S.keepScroll = true; render(); break;
+      }
+      case "bmadd": case "bmadddie": case "bmdeldie": case "bmdel": case "bmreset": case "bmcaldel": {
+        if (a === "bmreset") delete S.settings.bendMachines;
+        else if (a === "bmcaldel") { delete (S.settings.bendCal || {})[b.dataset.k]; }
+        else {
+          const ms = editMachines(), mi = Number(b.dataset.mi);
+          if (a === "bmadd") ms.push({ id: "m" + uid8(), name: "Ny maskin", maxWall: "", dies: [{ od: "", r: "", max: "", minStr: "" }] });
+          else if (a === "bmadddie") ms[mi].dies.push({ od: "", r: "", max: "", minStr: "" });
+          else if (a === "bmdeldie") ms[mi].dies.splice(Number(b.dataset.di), 1);
+          else if (a === "bmdel" && ms.length > 1) ms.splice(mi, 1);
+        }
+        touch("settings"); S.keepScroll = true; render(); break;
+      }
       case "home": S.view = "list"; S.jobId = null; S.sid = null; S.q = ""; S.home = b.dataset.v; render(); window.scrollTo(0, 0); break;
       case "filter": S.filter = b.dataset.v; render(); break;
       case "tfilter": S.tfilter = b.dataset.v; render(); break;
@@ -2850,9 +3304,14 @@ details summary { cursor: pointer; padding: 4px 0; }
     if (e.target.id === "i-owner" && S.jobs[S.jobId]) { assignJob(S.jobs[S.jobId], e.target.value); S.keepScroll = true; render(); }
   });
 
+  document.addEventListener("toggle", (e) => { if (e.target && e.target.id === "pcal") S.pcalOpen = e.target.open; }, true);
   document.addEventListener("input", (e) => {
     const t = e.target;
     if (t.dataset && t.dataset.cat) showAc(t);
+    if (t.dataset && (t.dataset.pf || t.dataset.ps || t.dataset.pb || t.dataset.pstroke || t.dataset.pdone != null)) { pipeInput(t); return; }
+    if (t.dataset && t.dataset.pmove) { pipeMove(t.value); S.keepScroll = true; render(); return; }
+    if (t.dataset && t.dataset.bm) { machineInput(t); return; }
+    if (t.id === "pi-calm") return;
     if (t.id === "pq") { S.pq = t.value; const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq); return; }
     if (t.id === "q") { S.q = t.value; const pos = t.selectionStart; render(); const q = $("#q"); q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} return; }
     if (t.id && t.id.startsWith("set-")) {

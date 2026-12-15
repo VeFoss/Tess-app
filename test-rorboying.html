@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test: Rørbøying-beregning</title>
+<style>body{font:16px system-ui,sans-serif;margin:16px;color:#1a2a33}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left;vertical-align:top}.ok{color:#1d7a35;font-weight:700}.bad{color:#b3261e;font-weight:700}#sum{font-size:20px;margin:12px 0}</style></head>
+<body><h1>Rørbøying – testtilfeller</h1>
+<p>Henter beregningen rett fra index.html (blokken mellom RORBOYING-BEREGNING START og SLUTT) og sjekker den mot fasiten, med 0,1 mm toleranse.</p>
+<div id="sum">Kjører …</div><table><thead><tr><th>Test</th><th>Resultat</th><th>Detaljer</th></tr></thead><tbody id="out"></tbody></table>
+<script>
+(async () => {
+  const src = await (await fetch("index.html?v=" + Date.now(), { cache: "no-store" })).text();
+  const m = src.match(/\/\* RORBOYING-BEREGNING START[\s\S]*?\*\/([\s\S]*?)\/\* RORBOYING-BEREGNING SLUTT \*\//);
+  if (!m) { document.getElementById("sum").textContent = "Fant ikke beregningsblokken i index.html"; return; }
+  const BEND = new Function(m[1] + "\nreturn BEND;")();
+  const near = (a, b) => Math.abs(a - b) <= 0.1;
+  const seg = (len, a, b) => ({ len, a: a || "c", b: b || "c" });
+  const cases = [
+    ["1: Ø16, R48, strekk 300/200, bøy 90°", { D: "16", R: "48", segs: [seg("300"), seg("200")], bends: [{ ang: "90", dir: "H" }] },
+      (r) => [["k", r.k[0], 10.301], ["merke 1", r.marks[0], 289.7], ["kapp", r.cut, 479.4]]],
+    ["2: Ø16, R48, strekk 300/200/150, 90° høyre og 45° venstre", { D: 16, R: 48, segs: [seg(300), seg(200), seg(150)], bends: [{ ang: 90, dir: "H" }, { ang: 45, dir: "V" }] },
+      (r) => [["T2", r.T[1], 19.882], ["k2", r.k[1], 1.032], ["merke 1", r.marks[0], 289.7], ["merke 2", r.marks[1], 478.4], ["kapp", r.cut, 627.3]]],
+    ["3: Ø25, R81,5, strekk 400/300, bøy 90°", { D: 25, R: "81,5", segs: [seg(400), seg(300)], bends: [{ ang: 90 }] },
+      (r) => [["k", r.k[0], 17.49], ["merke 1", r.marks[0], 382.5], ["kapp", r.cut, 665.0]]],
+    ["4: som test 1, målt fratrekk i prøvebøy = 12", { D: 16, R: 48, segs: [seg(300), seg(200)], bends: [{ ang: 90 }], cal90: "12" },
+      (r) => [["korreksjon", r.corr[0], 1.699], ["k", r.k[0], 12], ["merke 1", r.marks[0], 288], ["kapp", r.cut, 476]]],
+    ["5: Ø16, R48, strekk 300/60/200, to bøyer på 90°", { D: 16, R: 48, segs: [seg(300), seg(60), seg(200)], bends: [{ ang: 90 }, { ang: 90 }] },
+      (r) => [["gir feil", r.ok ? 0 : 1, 1], ["feil på strekk 2", r.errors.some((e) => e.f === "len1" && /36 mm for kort/.test(e.msg)) ? 1 : 0, 1]]],
+    ["6: som test 1, begge mål til utsiden: 308/208", { D: 16, R: 48, segs: [seg(308, "c", "o"), seg(208, "o", "c")], bends: [{ ang: 90 }] },
+      (r, ref) => [["strekk 1", r.L[0], ref.L[0]], ["strekk 2", r.L[1], ref.L[1]], ["merke 1", r.marks[0], ref.marks[0]], ["kapp", r.cut, ref.cut]],
+      { D: 16, R: 48, segs: [seg(300), seg(200)], bends: [{ ang: 90 }] }],
+    ["7: komma og punktum gir samme svar", { D: "16", R: "48,0", segs: [seg("300,0"), seg("200.0")], bends: [{ ang: "90,0" }] },
+      (r) => [["kapp", r.cut, 479.4]]],
+    ["8: tomt felt gir feil og ingen tall", { D: 16, R: 48, segs: [seg("300"), seg("")], bends: [{ ang: 90 }] },
+      (r) => [["gir feil", r.ok ? 0 : 1, 1], ["ingen kapp", r.cut === undefined ? 1 : 0, 1]]],
+  ];
+  let pass = 0;
+  const out = document.getElementById("out");
+  for (const [name, input, check, refIn] of cases) {
+    let ok = true, det = [];
+    try {
+      const r = BEND.calc(input), ref = refIn ? BEND.calc(refIn) : null;
+      for (const [k, got, want] of check(r, ref)) { const good = near(got, want); ok = ok && good; det.push(`${good ? "✓" : "✗"} ${k}: ${typeof got === "number" ? got.toFixed(3) : got} (fasit ${typeof want === "number" ? want.toFixed(3) : want})`); }
+    } catch (e) { ok = false; det.push("Krasj: " + e.message); }
+    if (ok) pass++;
+    out.insertAdjacentHTML("beforeend", `<tr><td>${name}</td><td class="${ok ? "ok" : "bad"}">${ok ? "OK" : "FEIL"}</td><td>${det.join("<br>")}</td></tr>`);
+  }
+  const s = document.getElementById("sum");
+  s.textContent = `${pass} av ${cases.length} tester bestått`; s.className = pass === cases.length ? "ok" : "bad";
+  document.title = s.textContent;
+})();
+</script></body></html>
