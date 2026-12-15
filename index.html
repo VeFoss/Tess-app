@@ -203,6 +203,29 @@ main { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 16
 .pmk .k { font: 700 12px var(--f-body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); width: 100%; }
 .pmk b { font: 800 30px var(--f-body); color: var(--brand); white-space: nowrap; }
 .pmk:not(.on) .d { font-size: 14px; }
+/* compact bend list */
+.pseq { gap: 0; }
+.pstep { display: grid; grid-template-columns: 30px minmax(0, 1fr) 68px 50px 36px; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pstep > .pmk, .pstep > .prefs, .pstep > .perrs { grid-column: 2 / -1; }
+.pstep.phead { padding: 0 0 2px; font: 700 11px var(--f-body); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.pstep.plast { grid-template-columns: 30px minmax(0, 1fr) auto; border-bottom: 0; }
+.pstep.plast > .d { font-size: 13px; color: var(--muted); }
+.pform .pin input { width: 100%; min-height: 50px; font: 700 20px var(--f-body); padding: 0 8px; }
+.pin.bad input { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+.pdirb { min-height: 50px; border-radius: 10px; border: 1.5px solid var(--brand); background: var(--tint); color: var(--brand); font: 800 18px var(--f-body); cursor: pointer; }
+.pdirb.v { background: var(--brand); color: #fff; }
+.pdel { min-height: 50px; border: 0; background: none; color: var(--muted); font-size: 24px; cursor: pointer; }
+.pno.end { background: var(--muted); }
+.pstep .pmk { background: none; padding: 0; gap: 2px 8px; }
+.pstep .pmk .k { width: auto; }
+.pstep .pmk b { font-size: 22px; }
+.pstep .pmk .d { font-size: 13px; }
+.perrs:not(:has(small:not(:empty))) { display: none; }
+.prefs { display: flex; gap: 8px; flex-wrap: wrap; }
+.prefs label { display: grid; gap: 2px; font: 600 12px var(--f-body); color: var(--muted); flex: 1 1 120px; }
+.pform .prefs select { min-height: 40px; font-size: 15px; }
+.ptog { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); min-height: 44px; }
+.ptog input { width: 22px; height: 22px; accent-color: var(--brand); }
 .pno { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; font: 800 14px var(--f-body); flex: none; }
 .fld.bad input, .fld.bad select { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 small.err { color: var(--warn); font-weight: 700; font-size: 13px; }
@@ -214,7 +237,8 @@ small.err:empty, small.wrn:empty { display: none; }
 .pnum .v { font: 800 32px var(--f-body); color: var(--brand); line-height: 1.1; }
 .pmark { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font: 800 24px var(--f-body); white-space: nowrap; }
 .pmark small { font: 600 13px var(--f-body); color: var(--muted); }
-.pbig .pnum:first-child { grid-column: 1 / -1; }
+.pbig .pnum { grid-column: 1 / -1; }
+.pbig .pmark { font-size: 22px; }
 .pwarn { background: #fdecc8; color: #7a4a00; border-radius: 10px; padding: 10px 12px; font-weight: 600; font-size: 14px; }
 .pwarn.soft { background: var(--sunk); color: var(--ink); font-weight: 500; }
 .perr { background: #fde2e1; color: #8a1c14; border-radius: 10px; padding: 10px 12px; font-weight: 700; font-size: 14px; }
@@ -374,7 +398,7 @@ details summary { cursor: pointer; padding: 4px 0; }
   // Address (slug) of the e-mail function in Supabase. Shown as "send-report" in the dashboard.
   const SEND_FN = "hyper-function";
   // Bump on every release so devices running a cached copy notice and reload.
-  const APP_VERSION = "2026-12-15.7";
+  const APP_VERSION = "2026-12-15.8";
 
   // ---------- helpers ----------
   const $ = (s, el) => (el || document).querySelector(s);
@@ -1955,18 +1979,20 @@ details summary { cursor: pointer; padding: 4px 0; }
     ods.sort((a, b) => BEND.toNum(a) - BEND.toNum(b));
     const refSel = (i, side, val) => `<select data-ps="${i}:${side}" aria-label="Målt ${side === "a" ? "fra" : "til"} bøy ${side === "a" ? i : i + 1}">${PIPE_REFS.map(([v, l]) => `<option value="${v}"${(val || "c") === v ? " selected" : ""}>${l}</option>`).join("")}</select>`;
     const segs = p.segs || [], bends = p.bends || [];
-    let seq = "";
+    // Outside/inside choices only when asked for, or when a length already uses them.
+    const refsUsed = segs.some((s) => (s.a && s.a !== "c") || (s.b && s.b !== "c")), showRefs = refsUsed || !!S.pshowRefs;
+    const pin = (k, attrs, val, ph, label) => `<span class="pin${E[k] ? " bad" : ""}" id="pf-${k}"><input id="pi-${k}" ${attrs} inputmode="decimal" autocomplete="off" type="text" value="${esc(val || "")}" placeholder="${ph}" aria-label="${label}"></span>`;
+    let seq = `<div class="pstep phead" aria-hidden="true"><span></span><span>Mål mm</span><span>Vinkel</span><span>H/V</span><span></span></div>`;
     segs.forEach((s, i) => {
       const k = "len" + i, last = i === segs.length - 1;
-      seq += `<div class="pseg${E[k] ? " bad" : ""}" id="pf-${k}"><div class="ptitle">Strekk ${i + 1} <span class="d">${i === 0 ? "fra ende A" : "fra bøy " + i}${last ? " til ende B" : " til bøy " + (i + 1)}</span></div>
-        <div class="prow"><input id="pi-${k}" data-ps="${i}:len" inputmode="decimal" autocomplete="off" type="text" value="${esc(s.len || "")}" placeholder="mm" aria-label="Lengde strekk ${i + 1} i mm"><span class="punit">mm</span></div>
-        ${i > 0 || !last ? `<div class="prow refs">${i > 0 ? `<label>Ved bøy ${i}: ${refSel(i, "a", s.a)}</label>` : ""}${!last ? `<label>Ved bøy ${i + 1}: ${refSel(i, "b", s.b)}</label>` : ""}</div>` : ""}${errEl(k)}</div>`;
-      if (i < bends.length) {
-        const b = bends[i], ka = "ang" + i;
-        seq += `<div class="pbend${E[ka] ? " bad" : ""}" id="pf-${ka}"><div class="ptitle"><span class="pno">${i + 1}</span> Bøy ${i + 1}${bends.length > 1 ? `<button class="btn sm ghost" data-a="pdelbend" data-i="${i}" aria-label="Fjern bøy ${i + 1}">Fjern</button>` : ""}</div>
-          <div class="prow"><input id="pi-${ka}" data-pb="${i}:ang" inputmode="decimal" autocomplete="off" type="text" value="${esc(b.ang || "")}" placeholder="grader" aria-label="Vinkel bøy ${i + 1}"><span class="punit">°</span>
-          <span class="seg pdir" role="group" aria-label="Retning bøy ${i + 1}"><button data-a="pdir" data-i="${i}" data-v="H" aria-pressed="${b.dir !== "V"}">Høyre</button><button data-a="pdir" data-i="${i}" data-v="V" aria-pressed="${b.dir === "V"}">Venstre</button></span></div>${errEl(ka)}
-          <div class="pmk${r.prefix[i] != null ? " on" : ""}" id="pmk-${i}" aria-live="polite">${pipeMarkHtml(r, i)}</div></div>`;
+      const what = (i === 0 ? "fra enden" : "fra bøy " + i) + (last ? " til enden" : " til bøy " + (i + 1));
+      const refs = showRefs && (i > 0 || !last) ? `<div class="prefs">${i > 0 ? `<label>Ved bøy ${i} ${refSel(i, "a", s.a)}</label>` : ""}${!last ? `<label>Ved bøy ${i + 1} ${refSel(i, "b", s.b)}</label>` : ""}</div>` : "";
+      if (!last) {
+        const b = bends[i], ka = "ang" + i, left = b.dir === "V";
+        seq += `<div class="pstep"><span class="pno">${i + 1}</span>${pin(k, `data-ps="${i}:len"`, s.len, i === 0 ? "fra enden" : "senter–senter", "Mål " + what)}${pin(ka, `data-pb="${i}:ang"`, b.ang, "°", "Vinkel bøy " + (i + 1))}<button class="pdirb${left ? " v" : ""}" data-a="pdir" data-i="${i}" data-v="${left ? "H" : "V"}" aria-label="Bøy ${i + 1} går ${left ? "til venstre" : "til høyre"}. Trykk for å bytte.">${left ? "V" : "H"}</button>${bends.length > 1 ? `<button class="pdel" data-a="pdelbend" data-i="${i}" aria-label="Fjern bøy ${i + 1}">×</button>` : "<span></span>"}
+          <div class="pmk${r.prefix[i] != null ? " on" : ""}" id="pmk-${i}" aria-live="polite">${pipeMarkHtml(r, i)}</div>${refs}<div class="perrs">${errEl(k)}${errEl(ka)}</div></div>`;
+      } else {
+        seq += `<div class="pstep plast"><span class="pno end">B</span>${pin(k, `data-ps="${i}:len"`, s.len, "til enden", "Mål " + what)}<span class="d">${bends.length ? "Siste bøy til enden" : "Hele røret"}</span>${refs}<div class="perrs">${errEl(k)}</div></div>`;
       }
     });
     const c = r.cal, rSrc = String(p.r || "").trim() ? "overstyrt" : d ? "fra bakken" : "";
@@ -1986,8 +2012,9 @@ details summary { cursor: pointer; padding: 4px 0; }
         ${fld("insA", "Innstikk ende A (mm)", inp("insA", p.insA, true, "0"), 2)}
         ${fld("insB", "Innstikk ende B (mm)", inp("insB", p.insB, true, "0"), 2)}
       </div></section>
-      <section class="panel"><h2>Strekk og bøyer</h2><p class="hint">Start ved ende A. Skriv inn målet fra enden til senter rør i første bøy og vinkelen, så kommer bøyemerket rett under, målt fra enden. Deretter senter til senter til neste bøy, så kommer neste merke, målt fra forrige merke, osv. Siste strekk er fra siste bøy til enden, og gir kapplengden. Mål til senter er standard. Er et mål tatt til utsiden eller innsiden av røret ved en bøy, velger du det under målet.</p>
-        <div class="pseq">${seq}</div><div><button class="btn" data-a="paddbend">+ Legg til bøy</button></div></section>
+      <section class="panel"><h2>Strekk og bøyer</h2><p class="hint">Første mål er fra enden til senter rør i bøy 1, deretter senter til senter. Merket kommer under hver bøy: det første fra enden, de neste fra forrige merke. Trykk H/V for å bytte høyre/venstre.</p>
+        <div class="pseq">${seq}</div>
+        <label class="ptog"><input type="checkbox" data-a="prefs"${showRefs ? " checked" : ""}${refsUsed ? " disabled" : ""}> Noen mål er tatt til utsiden eller innsiden av røret</label><div><button class="btn" data-a="paddbend">+ Legg til bøy</button></div></section>
       <div id="pipe-out">${pipeOut(p, r)}</div>
       <section class="panel"><details${S.pcalOpen ? " open" : ""} id="pcal"><summary><h2 style="display:inline">Prøvebøy</h2> <span class="pbadge${calRec && calRec.f != null ? " cal" : ""}">${calRec && calRec.f != null ? "Lagret: fratrekk " + fmm(calRec.f, 1) + " mm" : "Ingen lagret"}</span></summary>
         <p class="hint">Gjelder ${esc([(m || {}).name, "Ø" + p.od, p.wall && p.wall + " mm vegg", p.mat, "R" + pipeR(p)].filter(Boolean).join(" · "))}. Lagres hos deg og brukes automatisk neste gang.</p>
@@ -2008,8 +2035,8 @@ details summary { cursor: pointer; padding: 4px 0; }
   const markFrom = (i) => (i > 0 ? "fra merke " + i : "fra enden");
   function pipeMarkHtml(r, i) {
     const m = r.prefix[i];
-    return m != null ? `<span class="k">Bøyemerke ${i + 1}</span><b>${fmm(markStep(r.prefix, i))} mm</b><span class="d">${markFrom(i)}${i > 0 ? ` · ${fmm(m)} mm fra enden` : ""}</span>`
-      : `<span class="d">Bøyemerket kommer når strekk ${i + 1} og vinkelen er fylt inn${i > 0 ? " (og merkene før)" : ""}.</span>`;
+    return m != null ? `<span class="k">Merke ${i + 1}</span><b>${fmm(markStep(r.prefix, i))} mm</b><span class="d">${markFrom(i)}</span>`
+      : `<span class="d">Merke ${i + 1} kommer når mål og vinkel er fylt inn</span>`;
   }
   function pipeOut(p, r) {
     const W = r.warns.map((w) => `<div class="pwarn">${esc(w.msg)}</div>`);
@@ -3100,6 +3127,7 @@ details summary { cursor: pointer; padding: 4px 0; }
       case "settings": S.view = "settings"; render(); break;
       case "pq": { S.pq = b.dataset.v; const i = $("#pq"); if (i) i.value = S.pq; const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq); window.scrollTo(0, 0); break; }
       case "pnew": pipeNew(b.dataset.doc); break;
+      case "prefs": S.pshowRefs = b.checked; S.keepScroll = true; render(); break;
       case "popen": pipeOpen(b.dataset.doc, b.dataset.rid); break;
       case "pback": pipeBack(); break;
       case "pdir": case "paddbend": case "pdelbend": case "pcopy": case "pdel": case "pcalsave": case "pcaldel": {
@@ -3379,7 +3407,7 @@ details summary { cursor: pointer; padding: 4px 0; }
     if (t.dataset && (t.dataset.pf || t.dataset.ps || t.dataset.pb || t.dataset.pstroke || t.dataset.pdone != null)) { pipeInput(t); return; }
     if (t.dataset && t.dataset.pmove) { pipeMove(t.value); S.keepScroll = true; render(); return; }
     if (t.dataset && t.dataset.bm) { machineInput(t); return; }
-    if (t.id === "pi-calm") return;
+    if (t.id === "pi-calm" || (t.dataset && t.dataset.a === "prefs")) return;
     if (t.id === "pq") { S.pq = t.value; const r = $("#press-res"); if (r) r.innerHTML = pressResults(S.pq); return; }
     if (t.id === "q") { S.q = t.value; const pos = t.selectionStart; render(); const q = $("#q"); q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) {} return; }
     if (t.id && t.id.startsWith("set-")) {
